@@ -137,19 +137,19 @@ export function decodeStudentBarcode(rawBarcode) {
   if (programInfo) {
     faculty = programInfo.faculty;
     department = programInfo.major;
-  } else if (sskruData.faculties[facultyCode]) {
+  } else if (sskruData.faculties[facultyCode] && sskruData.majors[majorCode]) {
     faculty = sskruData.faculties[facultyCode];
-    department = sskruData.majors[majorCode] || `สาขาวิชารหัส ${majorCode}`;
+    department = sskruData.majors[majorCode];
   } else {
     return {
       student_code: cleanCode,
       entry_year: entryYear,
       study_year: 'ข้อมูลไม่ถูกต้อง',
       degree_level: degreeLevel,
-      faculty: 'ไม่พบข้อมูลคณะในระบบ',
+      faculty: 'ไม่พบข้อมูลสาขาวิชาในระบบ',
       department: `รหัสสาขา/คณะ ${programCode} ไม่ถูกต้อง`,
       is_valid: false,
-      error_reason: `ไม่พบข้อมูลคณะหรือหลักสูตรในระบบ (รหัส ${programCode})`,
+      error_reason: `ไม่พบข้อมูลคณะหรือสาขาวิชาในระบบ (รหัส ${programCode})`,
     };
   }
 

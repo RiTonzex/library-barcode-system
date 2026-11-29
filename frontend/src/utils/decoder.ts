@@ -126,19 +126,19 @@ export function decodeStudentBarcode(rawBarcode: string): DecodedStudent {
   if (programInfo) {
     faculty = programInfo.faculty;
     department = programInfo.major;
-  } else if (FACULTIES[facultyCode]) {
+  } else if (FACULTIES[facultyCode] && MAJORS[majorCode]) {
     faculty = FACULTIES[facultyCode];
-    department = MAJORS[majorCode] || `สาขาวิชารหัส ${majorCode}`;
+    department = MAJORS[majorCode];
   } else {
     return {
       student_code: cleanCode,
       entry_year: entryYear,
       study_year: 'ข้อมูลไม่ถูกต้อง',
       degree_level: degreeLevel,
-      faculty: 'ไม่พบข้อมูลคณะในระบบ',
+      faculty: 'ไม่พบข้อมูลสาขาวิชาในระบบ',
       department: `รหัสสาขา/คณะ ${programCode} ไม่ถูกต้อง`,
       is_valid: false,
-      error_reason: `ไม่พบข้อมูลคณะหรือหลักสูตรในระบบ (รหัส ${programCode})`,
+      error_reason: `ไม่พบข้อมูลคณะหรือสาขาวิชาในระบบ (รหัส ${programCode})`,
     };
   }
 
