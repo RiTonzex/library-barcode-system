@@ -131,7 +131,7 @@ export const DashboardView: React.FC<Props> = ({
           <div className="mt-5">
             {stats.peak_hour && stats.peak_hour !== 'N/A' && stats.peak_hour !== '-' ? (
               <>
-                <span className="text-2xl sm:text-3xl font-bold text-slate-900 font-mono tracking-tight block tabular-nums">
+                <span className="text-xl sm:text-2xl xl:text-[1.65rem] font-bold text-slate-900 font-mono tracking-tight block whitespace-nowrap tabular-nums">
                   {stats.peak_hour} น.
                 </span>
                 <p className="text-xs sm:text-sm text-slate-500 font-medium mt-2">
