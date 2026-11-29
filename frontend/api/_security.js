@@ -23,11 +23,8 @@ export function isAllowedOrigin(req) {
   const origin = req.headers.origin;
   const host = req.headers.host;
 
-  // In production, require Origin on POST requests to block raw non-browser scripts
+  // Allow non-browser hardware clients (ESP32 / Wokwi) and same-origin requests without Origin header
   if (!origin) {
-    if (req.method === 'POST' && process.env.VERCEL_ENV === 'production') {
-      return false;
-    }
     return true;
   }
 
