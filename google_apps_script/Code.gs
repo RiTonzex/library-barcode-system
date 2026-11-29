@@ -329,6 +329,70 @@ function doPost(e) {
 }
 
 /**
+ * ย้ายข้อมูลเก่า (เกิน 90 วัน หรือเกิน 3,000 แถว) ไปเก็บในแท็บ Archive ตามปี พ.ศ. อัตโนมัติ
+ * เพื่อความเร็วที่คงที่ของ Access_Logs ตลอดการใช้งานหลายปี
+ */
+function archiveOldAccessLogs_(ss) {
+  const sheet = ss.getSheetByName(SHEET_ACCESS_LOGS_TAB);
+  if (!sheet || sheet.getLastRow() <= 500) return;
+
+  const lastRow = sheet.getLastRow();
+  const dataRows = sheet.getRange(2, 1, lastRow - 1, 7).getValues();
+  const now = new Date();
+  const cutoffMs = 90 * 24 * 60 * 60 * 1000; // 90 วัน
+  const keepRows = [];
+  const archiveByYear = {};
+
+  for (let i = 0; i < dataRows.length; i++) {
+    const row = dataRows[i];
+    const parsed = parseTimestampToIso_(row[0]);
+    const rowDate = new Date(parsed.iso);
+    const isOld = !isNaN(rowDate.getTime()) && (now.getTime() - rowDate.getTime() > cutoffMs);
+    const overLimit = (dataRows.length - i) > 3000;
+
+    if (isOld || overLimit) {
+      const yrAD = !isNaN(rowDate.getTime()) ? rowDate.getFullYear() : now.getFullYear();
+      const yrBE = String(yrAD + 543);
+      if (!archiveByYear[yrBE]) archiveByYear[yrBE] = [];
+      archiveByYear[yrBE].push(row);
+    } else {
+      keepRows.push(row);
+    }
+  }
+
+  const archiveYears = Object.keys(archiveByYear);
+  if (archiveYears.length === 0) return;
+
+  const headers = ["วัน-เวลา", "รหัสนักศึกษา", "ชั้นปี", "ปีการศึกษา", "รูปแบบหลักสูตร", "คณะ", "สาขาวิชา"];
+
+  for (let y = 0; y < archiveYears.length; y++) {
+    const yr = archiveYears[y];
+    const tabName = "Access_Logs_Archive_" + yr;
+    let archSheet = ss.getSheetByName(tabName);
+    if (!archSheet) {
+      archSheet = ss.insertSheet(tabName);
+      archSheet.appendRow(headers);
+      archSheet.getRange(1, 1, 1, headers.length)
+        .setBackground("#1e293b")
+        .setFontColor("#ffffff")
+        .setFontWeight("bold")
+        .setFontFamily("Sarabun");
+      archSheet.setFrozenRows(1);
+    }
+    const batch = archiveByYear[yr];
+    if (batch.length > 0) {
+      archSheet.getRange(archSheet.getLastRow() + 1, 1, batch.length, 7).setValues(batch);
+    }
+  }
+
+  // เขียนเฉพาะข้อมูลล่าสุดกลับลง Access_Logs
+  sheet.getRange(2, 1, lastRow - 1, 7).clearContent();
+  if (keepRows.length > 0) {
+    sheet.getRange(2, 1, keepRows.length, 7).setValues(keepRows);
+  }
+}
+
+/**
  * ฟังก์ชันอัปเดต Daily_Summary & Summary_History อัตโนมัติ (ตั้ง Trigger รายวันได้ใน Apps Script)
  */
 function autoSyncDailySummary() {
@@ -338,6 +402,7 @@ function autoSyncDailySummary() {
   b.summary_date = getTodayBangkokStr_();
   syncDetailedDailySummary(ss, b);
   appendSummaryHistory(ss, b);
+  archiveOldAccessLogs_(ss);
 }
 
 /**

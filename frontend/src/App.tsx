@@ -36,6 +36,27 @@ function formatThaiHeaderClock(date: Date): string {
   return `${day} ${month} ${yearBE}  ${hours}:${minutes} น.`;
 }
 
+const PENDING_QUEUE_KEY = 'sskru_pending_scans_queue';
+
+function readPendingQueue(): string[] {
+  try {
+    const raw = localStorage.getItem(PENDING_QUEUE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writePendingQueue(queue: string[]) {
+  try {
+    localStorage.setItem(PENDING_QUEUE_KEY, JSON.stringify(queue.slice(-200)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
 type AppView = 'checkin' | 'dashboard' | 'about';
 
 export const App: React.FC = () => {
@@ -67,6 +88,7 @@ export const App: React.FC = () => {
   });
   const [isRefreshingStats, setIsRefreshingStats] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [pendingSyncCount, setPendingSyncCount] = useState<number>(() => readPendingQueue().length);
 
   // Live clock for top bar (updates every 15s so minute stays accurate)
   useEffect(() => {
@@ -161,10 +183,45 @@ export const App: React.FC = () => {
     }
   }, []);
 
-  // Initial mount: Load ONLY the minimal unique count
+  // Flush any offline/failed scans queued in localStorage
+  const flushPendingScans = useCallback(async () => {
+    const queue = readPendingQueue();
+    if (queue.length === 0) return;
+
+    const remaining: string[] = [];
+    for (const code of queue) {
+      try {
+        const res = await fetch('/api/scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ barcode: code }),
+        });
+        if (!res.ok && res.status >= 500) {
+          remaining.push(code);
+        }
+      } catch {
+        remaining.push(code);
+      }
+    }
+
+    writePendingQueue(remaining);
+    setPendingSyncCount(remaining.length);
+    if (remaining.length < queue.length) {
+      fetchTodayUniqueCount();
+    }
+  }, [fetchTodayUniqueCount]);
+
+  // Initial mount: Load ONLY the minimal unique count & retry any pending offline scans
   useEffect(() => {
     fetchTodayUniqueCount();
-  }, [fetchTodayUniqueCount]);
+    flushPendingScans();
+
+    const handleOnline = () => {
+      void flushPendingScans();
+    };
+    window.addEventListener('online', handleOnline);
+    return () => window.removeEventListener('online', handleOnline);
+  }, [fetchTodayUniqueCount, flushPendingScans]);
 
   // Load heavy Stats & Logs ONLY when user enters 'dashboard'
   useEffect(() => {
@@ -222,7 +279,7 @@ export const App: React.FC = () => {
       setRecentLogs((prev) => [optimisticLog, ...prev.slice(0, 299)]);
     }
 
-    // Sync to Google Sheets quietly in the background
+    // Sync to Google Sheets quietly in the background (with offline retry queue)
     void (async () => {
       try {
         const res = await fetch('/api/scan', {
@@ -241,9 +298,19 @@ export const App: React.FC = () => {
           if (currentView === 'dashboard') {
             fetchDashboardData();
           }
+          if (readPendingQueue().length > 0) {
+            void flushPendingScans();
+          }
+        } else if (res.status >= 500) {
+          const nextQueue = [...readPendingQueue(), cleanCode];
+          writePendingQueue(nextQueue);
+          setPendingSyncCount(nextQueue.length);
         }
       } catch (err) {
-        console.warn('Background Google Sheets sync failed:', err);
+        console.warn('Background Google Sheets sync failed, queued for retry:', err);
+        const nextQueue = [...readPendingQueue(), cleanCode];
+        writePendingQueue(nextQueue);
+        setPendingSyncCount(nextQueue.length);
       }
     })();
 
@@ -397,6 +464,14 @@ export const App: React.FC = () => {
           <ArrowUp className="w-5 h-5" />
           <span className="hidden sm:inline">กลับขึ้นด้านบน</span>
         </button>
+      )}
+
+      {/* Subtle Pending Offline Sync Notice (Only visible if internet dropped) */}
+      {pendingSyncCount > 0 && (
+        <div className="fixed bottom-16 right-4 z-40 px-3.5 py-2 rounded-xl bg-amber-50/95 border border-amber-200 text-amber-900 text-xs font-medium shadow-sm flex items-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
+          <span>รอซิงก์เข้า Google Sheets ({pendingSyncCount} รายการ)</span>
+        </div>
       )}
 
       {/* Clean Minimalist Footer */}
