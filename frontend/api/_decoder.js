@@ -1,0 +1,167 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const sskruData = JSON.parse(
+  readFileSync(join(__dirname, '../src/data/sskruPrograms.json'), 'utf-8')
+);
+
+/**
+ * Returns current date parts in Asia/Bangkok timezone.
+ */
+export function getBangkokNowParts(now = new Date()) {
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Bangkok',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+
+  const parts = {};
+  for (const part of formatter.formatToParts(now)) {
+    if (part.type !== 'literal') {
+      parts[part.type] = part.value;
+    }
+  }
+
+  const year = Number(parts.year);
+  const month = Number(parts.month);
+  const hour = parts.hour === '24' ? '00' : parts.hour;
+  const dateStr = `${parts.year}-${parts.month}-${parts.day}`;
+  const timeStr = `${hour}:${parts.minute}:${parts.second}`;
+
+  return {
+    year,
+    month,
+    dateStr,
+    timeStr,
+    timestamp: `${dateStr} ${timeStr}`,
+    iso: `${dateStr}T${timeStr}+07:00`,
+  };
+}
+
+export function getCurrentAcademicYear(bkkYear, bkkMonth) {
+  const beYear = bkkYear + 543;
+  return bkkMonth >= 6 ? beYear : beYear - 1;
+}
+
+export function calculateStudyYear(entryYearBE, currentAcademicYear) {
+  const yearNum = currentAcademicYear - entryYearBE + 1;
+  if (yearNum >= 1 && yearNum <= 4) {
+    return `ปี ${yearNum}`;
+  }
+  return '-';
+}
+
+/**
+ * Strictly validates and decodes a 10-digit SSKRU student ID on the server.
+ */
+export function decodeStudentBarcode(rawBarcode) {
+  const cleanCode = String(rawBarcode ?? '').trim();
+
+  if (!/^\d+$/.test(cleanCode)) {
+    return {
+      student_code: cleanCode,
+      entry_year: '-',
+      study_year: 'ข้อมูลไม่ถูกต้อง',
+      degree_level: 'ไม่ตรงรูปแบบ',
+      faculty: 'ข้อมูลไม่ถูกต้อง',
+      department: 'รหัสต้องเป็นตัวเลขล้วนเท่านั้น',
+      is_valid: false,
+      error_reason: 'รหัสนักศึกษาต้องเป็นตัวเลข 10 หลักเท่านั้น (ห้ามมีตัวอักษร)',
+    };
+  }
+
+  if (cleanCode.length !== 10) {
+    return {
+      student_code: cleanCode,
+      entry_year: '-',
+      study_year: 'ข้อมูลไม่ถูกต้อง',
+      degree_level: 'ไม่ตรงรูปแบบ',
+      faculty: 'ข้อมูลไม่ถูกต้อง',
+      department: `รหัสมี ${cleanCode.length} หลัก (ต้องมี 10 หลัก)`,
+      is_valid: false,
+      error_reason: `รหัสนักศึกษาต้องมี 10 หลักเท่านั้น (พบ ${cleanCode.length} หลัก)`,
+    };
+  }
+
+  const { year, month } = getBangkokNowParts();
+  const currentAcademicYear = getCurrentAcademicYear(year, month);
+
+  const yearPrefix = cleanCode.slice(0, 2);
+  const degreeCode = cleanCode.slice(2, 3);
+  const programCode = cleanCode.slice(3, 7);
+  const facultyCode = cleanCode.slice(3, 5);
+  const majorCode = cleanCode.slice(5, 7);
+
+  const entryYearInt = Number(`25${yearPrefix}`);
+  const entryYear = String(entryYearInt);
+
+  if (entryYearInt > currentAcademicYear) {
+    const diffAhead = entryYearInt - currentAcademicYear;
+    return {
+      student_code: cleanCode,
+      entry_year: entryYear,
+      study_year: 'ข้อมูลไม่ถูกต้อง',
+      degree_level: 'ปีการศึกษาล่วงหน้า',
+      faculty: 'ข้อมูลไม่ถูกต้อง',
+      department: `ปีการศึกษา ${entryYear} เกินปีปัจจุบัน (${diffAhead} ปี)`,
+      is_valid: false,
+      error_reason: `ปีการศึกษา พ.ศ. ${entryYear} เกินปีปัจจุบัน (เกินไป ${diffAhead} ปี ยังไม่เปิดรับ)`,
+    };
+  }
+
+  const degreeLevel = sskruData.degreeLevels[degreeCode];
+  if (!degreeLevel) {
+    return {
+      student_code: cleanCode,
+      entry_year: entryYear,
+      study_year: 'ข้อมูลไม่ถูกต้อง',
+      degree_level: `รหัส ${degreeCode} ไม่ถูกต้อง`,
+      faculty: 'ข้อมูลไม่ถูกต้อง',
+      department: 'รูปแบบหลักสูตรไม่ถูกต้อง',
+      is_valid: false,
+      error_reason: `รูปแบบหลักสูตรไม่ถูกต้อง (รหัสตำแหน่งที่ 3 คือ ${degreeCode})`,
+    };
+  }
+
+  let faculty;
+  let department;
+  const programInfo = sskruData.programs[programCode];
+
+  if (programInfo) {
+    faculty = programInfo.faculty;
+    department = programInfo.major;
+  } else if (sskruData.faculties[facultyCode]) {
+    faculty = sskruData.faculties[facultyCode];
+    department = sskruData.majors[majorCode] || `สาขาวิชารหัส ${majorCode}`;
+  } else {
+    return {
+      student_code: cleanCode,
+      entry_year: entryYear,
+      study_year: 'ข้อมูลไม่ถูกต้อง',
+      degree_level: degreeLevel,
+      faculty: 'ไม่พบข้อมูลคณะในระบบ',
+      department: `รหัสสาขา/คณะ ${programCode} ไม่ถูกต้อง`,
+      is_valid: false,
+      error_reason: `ไม่พบข้อมูลคณะหรือหลักสูตรในระบบ (รหัส ${programCode})`,
+    };
+  }
+
+  const studyYear = calculateStudyYear(entryYearInt, currentAcademicYear);
+
+  return {
+    student_code: cleanCode,
+    entry_year: entryYear,
+    study_year: studyYear,
+    degree_level: degreeLevel,
+    faculty,
+    department,
+    is_valid: true,
+  };
+}
