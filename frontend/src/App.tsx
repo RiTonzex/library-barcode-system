@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import React, { useState, useEffect, useCallback, useRef, Suspense, lazy } from 'react';
 import {
   BookOpen,
   Home,
@@ -89,6 +89,8 @@ export const App: React.FC = () => {
   const [isRefreshingStats, setIsRefreshingStats] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [pendingSyncCount, setPendingSyncCount] = useState<number>(() => readPendingQueue().length);
+  const lastSeenRemoteKeyRef = useRef<string | null>(null);
+  const lastLocalScanCodeRef = useRef<{ code: string; at: number } | null>(null);
 
   // Live clock for top bar (updates every 15s so minute stays accurate)
   useEffect(() => {
@@ -223,6 +225,70 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('online', handleOnline);
   }, [fetchTodayUniqueCount, flushPendingScans]);
 
+  // Auto-poll Google Sheets every 3s on Homepage so Wokwi / ESP32 scans pop up automatically
+  useEffect(() => {
+    if (currentView !== 'checkin') return;
+
+    const pollLatestFromSheets = async () => {
+      if (document.visibilityState !== 'visible') return;
+      try {
+        const res = await fetch('/api/stats');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (typeof data?.stats?.today_unique_students === 'number') {
+          setTodayUniqueStudents(data.stats.today_unique_students);
+        }
+        const logs = Array.isArray(data?.recent_logs) ? data.recent_logs : [];
+        if (logs.length === 0) return;
+
+        const top = logs[0];
+        const key = `${top.student_code}|${top.access_time}`;
+
+        // First load: just record baseline without popping up historical scan
+        if (lastSeenRemoteKeyRef.current === null) {
+          lastSeenRemoteKeyRef.current = key;
+          return;
+        }
+
+        if (key !== lastSeenRemoteKeyRef.current) {
+          lastSeenRemoteKeyRef.current = key;
+
+          // Skip re-popping if this exact student was just scanned locally in the last 10s
+          const recentLocal = lastLocalScanCodeRef.current;
+          if (
+            recentLocal &&
+            recentLocal.code === top.student_code &&
+            Date.now() - recentLocal.at < 10000
+          ) {
+            return;
+          }
+
+          setLatestScan({
+            student_code: top.student_code || '',
+            entry_year: top.entry_year || '-',
+            study_year: top.study_year || '-',
+            degree_level: top.degree_level || '-',
+            faculty: top.faculty || '-',
+            department: top.department || '-',
+            access_time: top.access_time || new Date().toISOString(),
+            status: 'RECORDED',
+            message: 'บันทึกข้อมูลเข้าห้องสมุดสำเร็จ',
+          });
+          setShowScanPass(true);
+        }
+      } catch {
+        // ignore transient polling errors
+      }
+    };
+
+    void pollLatestFromSheets();
+    const timer = setInterval(() => {
+      void pollLatestFromSheets();
+    }, 3000);
+
+    return () => clearInterval(timer);
+  }, [currentView]);
+
   // Load heavy Stats & Logs ONLY when user enters 'dashboard'
   useEffect(() => {
     if (currentView === 'dashboard') {
@@ -260,6 +326,7 @@ export const App: React.FC = () => {
     };
 
     // Show In-Place Pass IMMEDIATELY without blocking consecutive scans
+    lastLocalScanCodeRef.current = { code: instantEvent.student_code, at: Date.now() };
     setLatestScan(instantEvent);
     setShowScanPass(true);
 
