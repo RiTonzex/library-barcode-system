@@ -235,8 +235,11 @@ export const App: React.FC = () => {
         const res = await fetch('/api/stats');
         if (!res.ok) return;
         const data = await res.json();
-        if (typeof data?.stats?.today_unique_students === 'number') {
-          setTodayUniqueStudents(data.stats.today_unique_students);
+        if (data?.stats) {
+          setStats(data.stats);
+          if (typeof data.stats.today_unique_students === 'number') {
+            setTodayUniqueStudents(data.stats.today_unique_students);
+          }
         }
         const logs = Array.isArray(data?.recent_logs) ? data.recent_logs : [];
         if (logs.length === 0) return;
@@ -482,6 +485,8 @@ export const App: React.FC = () => {
           <LiveCheckinTerminal
             latestScan={latestScan}
             todayUniqueStudents={todayUniqueStudents}
+            topYearLevel={stats.top_year_level}
+            topFaculty={stats.top_faculty}
             onScan={handleScanBarcode}
             showPass={showScanPass}
             onDismissPass={() => setShowScanPass(false)}

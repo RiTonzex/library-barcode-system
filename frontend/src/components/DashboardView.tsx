@@ -84,7 +84,7 @@ export const DashboardView: React.FC<Props> = ({
           </div>
           <div className="mt-5">
             <div className="flex items-baseline gap-2">
-              <span className="text-4xl sm:text-5xl font-bold text-slate-900 font-mono tracking-tight tabular-nums">
+              <span className="text-4xl sm:text-5xl font-bold text-slate-900 tracking-tight tabular-nums">
                 {stats.today_unique_students}
               </span>
               <span className="text-base sm:text-lg text-slate-500 font-bold">คน</span>
@@ -107,7 +107,7 @@ export const DashboardView: React.FC<Props> = ({
           </div>
           <div className="mt-5">
             <div className="flex items-baseline gap-2">
-              <span className="text-4xl sm:text-5xl font-bold text-slate-900 font-mono tracking-tight tabular-nums">
+              <span className="text-4xl sm:text-5xl font-bold text-slate-900 tracking-tight tabular-nums">
                 {stats.today_total_scans}
               </span>
               <span className="text-base sm:text-lg text-slate-500 font-bold">ครั้ง</span>
@@ -131,7 +131,7 @@ export const DashboardView: React.FC<Props> = ({
           <div className="mt-5">
             {stats.peak_hour && stats.peak_hour !== 'N/A' && stats.peak_hour !== '-' ? (
               <>
-                <span className="text-xl sm:text-2xl xl:text-[1.65rem] font-bold text-slate-900 font-mono tracking-tight block whitespace-nowrap tabular-nums">
+                <span className="text-xl sm:text-2xl xl:text-[1.65rem] font-bold text-slate-900 tracking-tight block whitespace-nowrap tabular-nums">
                   {stats.peak_hour} น.
                 </span>
                 <p className="text-xs sm:text-sm text-slate-500 font-medium mt-2">

@@ -21,6 +21,8 @@ import { ScanEvent } from '../types';
 interface Props {
   latestScan: ScanEvent | null;
   todayUniqueStudents: number;
+  topYearLevel?: string;
+  topFaculty?: string;
   onScan: (code: string) => Promise<boolean>;
   isSubmitting?: boolean;
   showPass: boolean;
@@ -33,12 +35,15 @@ const SCAN_BUFFER_TIMEOUT_MS = 1500;
 export const LiveCheckinTerminal: React.FC<Props> = ({
   latestScan,
   todayUniqueStudents,
+  topYearLevel = '-',
+  topFaculty = '-',
   onScan,
   isSubmitting = false,
   showPass,
   onDismissPass,
 }) => {
   const [barcodeInput, setBarcodeInput] = useState<string>('');
+  const [showManualInput, setShowManualInput] = useState<boolean>(false);
   const [feedback, setFeedback] = useState<{
     type: 'error' | null;
     message: string;
@@ -77,6 +82,7 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
         if (clearManualInput) {
           setBarcodeInput('');
           inputRef.current?.blur();
+          setShowManualInput(false);
         }
       } else {
         onDismissPass();
@@ -142,6 +148,16 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isShowingPass, onDismissPass, submitBarcode, feedback.type]);
+
+  // Auto-focus manual input when expanded by user
+  useEffect(() => {
+    if (showManualInput) {
+      const timer = setTimeout(() => {
+        inputRef.current?.focus();
+      }, 60);
+      return () => clearTimeout(timer);
+    }
+  }, [showManualInput]);
 
   // Auto-clear error banner after 4.5s
   useEffect(() => {
@@ -217,6 +233,110 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
       </svg>
 
       {/* ========================================================================= */}
+      {/* CORNER STATS WIDGET (Top-Right on Desktop, Clean Strip on Mobile)         */}
+      {/* ========================================================================= */}
+      {!isShowingPass && (
+        <div className="relative z-20 lg:absolute lg:top-5 lg:right-8 px-4 pt-3 lg:p-0 flex justify-center lg:justify-end">
+          <div className="inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 px-5 py-3.5 rounded-2xl bg-white/90 backdrop-blur-md border border-white shadow-[0_12px_32px_-8px_rgba(30,58,138,0.14)] text-sm">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1a6cf6] flex items-center justify-center shrink-0">
+                <Users className="w-[18px] h-[18px]" />
+              </div>
+              <div className="leading-tight">
+                <span className="text-xs text-slate-500 block">ผู้เข้าใช้วันนี้</span>
+                <span className="text-sm sm:text-base font-bold text-[#0f2557] tabular-nums">
+                  {todayUniqueStudents} คน
+                </span>
+              </div>
+            </div>
+
+            <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
+
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                <GraduationCap className="w-[18px] h-[18px]" />
+              </div>
+              <div className="leading-tight">
+                <span className="text-xs text-slate-500 block">ชั้นปีมากสุด</span>
+                <span className="text-sm sm:text-base font-bold text-slate-800">
+                  {topYearLevel || '-'}
+                </span>
+              </div>
+            </div>
+
+            <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
+
+            <div className="flex items-center gap-2.5 max-w-[240px]">
+              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <Building2 className="w-[18px] h-[18px]" />
+              </div>
+              <div className="min-w-0 leading-tight">
+                <span className="text-xs text-slate-500 block">คณะมากสุด</span>
+                <span
+                  className="text-sm sm:text-base font-bold text-slate-800 block truncate"
+                  title={topFaculty || '-'}
+                >
+                  {topFaculty || '-'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* CORNER STATS WIDGET (Top-Right on Desktop, Clean Strip on Mobile)         */}
+      {/* ========================================================================= */}
+      {!isShowingPass && (
+        <div className="relative z-20 lg:absolute lg:top-5 lg:right-8 px-4 pt-3 lg:p-0 flex justify-center lg:justify-end">
+          <div className="inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 px-5 py-3.5 rounded-2xl bg-white/90 backdrop-blur-md border border-white shadow-[0_12px_32px_-8px_rgba(30,58,138,0.14)] text-sm">
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1a6cf6] flex items-center justify-center shrink-0">
+                <Users className="w-[18px] h-[18px]" />
+              </div>
+              <div className="leading-tight">
+                <span className="text-xs text-slate-500 block">ผู้เข้าใช้วันนี้</span>
+                <span className="text-sm sm:text-base font-bold text-[#0f2557] tabular-nums">
+                  {todayUniqueStudents} คน
+                </span>
+              </div>
+            </div>
+
+            <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
+
+            <div className="flex items-center gap-2.5">
+              <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+                <GraduationCap className="w-[18px] h-[18px]" />
+              </div>
+              <div className="leading-tight">
+                <span className="text-xs text-slate-500 block">ชั้นปีมากสุด</span>
+                <span className="text-sm sm:text-base font-bold text-slate-800">
+                  {topYearLevel || '-'}
+                </span>
+              </div>
+            </div>
+
+            <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
+
+            <div className="flex items-center gap-2.5 max-w-[240px]">
+              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                <Building2 className="w-[18px] h-[18px]" />
+              </div>
+              <div className="min-w-0 leading-tight">
+                <span className="text-xs text-slate-500 block">คณะมากสุด</span>
+                <span
+                  className="text-sm sm:text-base font-bold text-slate-800 block truncate"
+                  title={topFaculty || '-'}
+                >
+                  {topFaculty || '-'}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ========================================================================= */}
       {/* LAYER 2: MAIN HERO STAGE (Ready Hero OR Non-Blocking In-Place Pass)       */}
       {/* ========================================================================= */}
       <div className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex items-center py-6 sm:py-12">
@@ -269,39 +389,23 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
 
             {/* Student Identity & Academic Info */}
             <div className="px-4 py-5 sm:px-8 sm:py-8 space-y-4 sm:space-y-6 bg-gradient-to-br from-white/95 via-white/95 to-blue-50/45">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-blue-100/70">
-                <div className="flex items-center gap-3.5 sm:gap-4">
-                  <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 items-center justify-center shrink-0">
-                    <UserRound className="w-7 h-7" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] sm:text-xs font-semibold text-blue-600/80 uppercase tracking-wider block mb-0.5">
-                      รหัสนักศึกษา
-                    </span>
-                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                      <h2 className="text-3xl sm:text-[2.75rem] font-bold text-slate-900 font-mono tracking-tight tabular-nums leading-none">
-                        {latestScan.student_code}
-                      </h2>
-                      {latestScan.study_year && latestScan.study_year !== '-' && (
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow-xs whitespace-nowrap">
-                          {latestScan.study_year}
-                        </span>
-                      )}
-                    </div>
-                  </div>
+              <div className="flex items-center gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-blue-100/70">
+                <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 items-center justify-center shrink-0">
+                  <UserRound className="w-7 h-7" />
                 </div>
-
-                <div className="inline-flex items-center gap-2.5 sm:gap-3 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl sm:rounded-2xl bg-blue-50/75 border border-blue-100/90 self-start sm:self-auto">
-                  <div className="p-1.5 sm:p-2 rounded-lg sm:rounded-xl bg-white text-blue-600 shadow-2xs">
-                    <Users className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="text-[11px] sm:text-xs text-slate-500 font-medium block leading-tight">
-                      ผู้เข้าใช้วันนี้ (ไม่ซ้ำคน)
-                    </span>
-                    <span className="text-base sm:text-lg font-bold text-blue-950 tabular-nums leading-tight">
-                      {todayUniqueStudents} คน
-                    </span>
+                <div>
+                  <span className="text-[11px] sm:text-xs font-semibold text-blue-600/80 uppercase tracking-wider block mb-0.5">
+                    รหัสนักศึกษา
+                  </span>
+                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                    <h2 className="text-3xl sm:text-[2.75rem] font-bold text-slate-900 tracking-tight tabular-nums leading-none">
+                      {latestScan.student_code}
+                    </h2>
+                    {latestScan.study_year && latestScan.study_year !== '-' && (
+                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow-xs whitespace-nowrap">
+                        {latestScan.study_year}
+                      </span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -764,72 +868,87 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
           </div>
         )}
 
-        {/* Top Center Notch Tab */}
-        <div className="inline-flex items-center gap-1.5 px-4 sm:px-6 py-1.5 rounded-t-2xl bg-white/95 backdrop-blur-md border-t border-x border-white shadow-[0_-4px_12px_rgba(30,58,138,0.05)] text-[11px] sm:text-sm font-medium text-slate-600 -mb-px relative z-10">
-          <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-400" />
-          <span>หรือกรอกรหัสนักศึกษาหากไม่มีบัตร</span>
-        </div>
-
-        {/* Main Glass Input Bar */}
-        <form
-          onSubmit={handleManualSubmit}
-          className="w-full rounded-2xl bg-white/95 backdrop-blur-md border border-white shadow-[0_12px_32px_-8px_rgba(30,58,138,0.12)] p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+        {/* Top Center Notch Toggle Button */}
+        <button
+          type="button"
+          onClick={() => setShowManualInput((prev) => !prev)}
+          aria-expanded={showManualInput}
+          className={`inline-flex items-center gap-2 px-5 sm:px-6 py-2 backdrop-blur-md border border-white text-xs sm:text-sm font-medium text-slate-600 hover:text-blue-700 hover:bg-blue-50/90 transition-all cursor-pointer relative z-10 ${
+            showManualInput
+              ? 'rounded-t-2xl bg-white/95 shadow-[0_-4px_12px_rgba(30,58,138,0.05)] -mb-px'
+              : 'rounded-full bg-white/95 shadow-[0_8px_24px_-6px_rgba(30,58,138,0.14)]'
+          }`}
         >
-          <div
-            className={`relative flex-1 flex items-center gap-2.5 h-12 px-4 rounded-xl bg-slate-50/90 border transition-all ${
-              feedback.type === 'error'
-                ? 'border-rose-300 focus-within:border-rose-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-rose-500/15'
-                : 'border-slate-200/80 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15'
+          <ChevronDown
+            className={`w-4 h-4 text-blue-600 transition-transform duration-200 ${
+              showManualInput ? 'rotate-180' : ''
             }`}
-          >
-            <Keyboard className="w-4 h-4 text-slate-400 shrink-0" />
-            <input
-              id="fallback-student-id"
-              ref={inputRef}
-              type="text"
-              inputMode="numeric"
-              maxLength={10}
-              autoComplete="off"
-              placeholder="กรุณากรอกรหัสนักศึกษา 10 หลัก (เช่น 68XXXXXXXX)..."
-              value={barcodeInput}
-              onChange={(e) => {
-                const numericOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
-                setBarcodeInput(numericOnly);
-                if (feedback.type) {
-                  setFeedback({ type: null, message: '' });
-                }
-              }}
-              disabled={isSubmitting}
-              className="flex-1 min-w-0 bg-transparent text-sm sm:text-base font-mono font-medium text-slate-800 placeholder:text-slate-400 placeholder:font-sans placeholder:font-normal placeholder:text-xs sm:placeholder:text-sm outline-none focus:outline-none tabular-nums"
-            />
-            {barcodeInput && (
-              <button
-                type="button"
-                onClick={() => {
-                  setBarcodeInput('');
-                  inputRef.current?.focus();
-                }}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-                title="ล้างข้อความ"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-          </div>
+          />
+          <span>หรือกรอกรหัสนักศึกษาหากไม่มีบัตร</span>
+        </button>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className={`h-12 px-6 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
-              barcodeInput.length === 10 && !isSubmitting
-                ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
-                : 'bg-blue-50/90 hover:bg-blue-100 text-blue-700 border border-blue-100/90'
-            }`}
+        {/* Main Glass Input Bar (Shown only when clicked) */}
+        {showManualInput && (
+          <form
+            onSubmit={handleManualSubmit}
+            className="w-full rounded-2xl bg-white/95 backdrop-blur-md border border-white shadow-[0_12px_32px_-8px_rgba(30,58,138,0.12)] p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 animate-pass-in"
           >
-            <Search className="w-4 h-4" />
-            <span>{isSubmitting ? 'กำลังตรวจสอบ...' : 'ค้นหา / บันทึก'}</span>
-          </button>
-        </form>
+            <div
+              className={`relative flex-1 flex items-center gap-2.5 h-12 px-4 rounded-xl bg-slate-50/90 border transition-all ${
+                feedback.type === 'error'
+                  ? 'border-rose-300 focus-within:border-rose-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-rose-500/15'
+                  : 'border-slate-200/80 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15'
+              }`}
+            >
+              <Keyboard className="w-4 h-4 text-slate-400 shrink-0" />
+              <input
+                id="fallback-student-id"
+                ref={inputRef}
+                type="text"
+                inputMode="numeric"
+                maxLength={10}
+                autoComplete="off"
+                placeholder="กรุณากรอกรหัสนักศึกษา 10 หลัก (เช่น 68XXXXXXXX)..."
+                value={barcodeInput}
+                onChange={(e) => {
+                  const numericOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
+                  setBarcodeInput(numericOnly);
+                  if (feedback.type) {
+                    setFeedback({ type: null, message: '' });
+                  }
+                }}
+                disabled={isSubmitting}
+                className="flex-1 min-w-0 bg-transparent text-sm sm:text-base font-mono font-medium text-slate-800 placeholder:text-slate-400 placeholder:font-sans placeholder:font-normal placeholder:text-xs sm:placeholder:text-sm outline-none focus:outline-none tabular-nums"
+              />
+              {barcodeInput && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setBarcodeInput('');
+                    inputRef.current?.focus();
+                  }}
+                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  title="ล้างข้อความ"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className={`h-12 px-6 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
+                barcodeInput.length === 10 && !isSubmitting
+                  ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
+                  : 'bg-blue-50/90 hover:bg-blue-100 text-blue-700 border border-blue-100/90'
+              }`}
+            >
+              <Search className="w-4 h-4" />
+              <span>{isSubmitting ? 'กำลังตรวจสอบ...' : 'ค้นหา / บันทึก'}</span>
+            </button>
+          </form>
+        )}
       </div>
     </section>
   );
