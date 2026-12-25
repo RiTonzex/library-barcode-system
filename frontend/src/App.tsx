@@ -526,15 +526,17 @@ export const App: React.FC = () => {
         </main>
       )}
 
-      {/* Floating Back-to-Top Button (เฉพาะในหน้า Dashboard เมื่อเลื่อนจอ) */}
+      {/* Floating Back-to-Top Pill Button (เฉพาะในหน้า Dashboard เมื่อเลื่อนจอ) */}
       {showBackToTop && currentView === 'dashboard' && (
         <button
           onClick={scrollToTop}
-          className="fixed bottom-8 right-8 z-40 p-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white shadow-xl shadow-blue-600/30 transition-all active:scale-95 flex items-center gap-2.5 text-base font-bold animate-fadeIn"
+          className="fixed bottom-16 sm:bottom-20 right-4 sm:right-8 z-40 pl-2 pr-4 py-2 rounded-full bg-white/90 hover:bg-blue-50/95 backdrop-blur-md text-slate-700 hover:text-blue-700 border border-slate-200/90 hover:border-blue-200 shadow-md shadow-slate-900/5 transition-all active:scale-95 flex items-center gap-2 text-xs sm:text-sm font-semibold animate-fadeIn cursor-pointer"
           title="กลับขึ้นด้านบน"
         >
-          <ArrowUp className="w-5 h-5" />
-          <span className="hidden sm:inline">กลับขึ้นด้านบน</span>
+          <span className="w-7 h-7 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <ArrowUp className="w-4 h-4" />
+          </span>
+          <span className="hidden sm:inline">ขึ้นด้านบน</span>
         </button>
       )}
 

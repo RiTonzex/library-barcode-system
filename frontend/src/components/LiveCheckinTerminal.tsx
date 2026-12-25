@@ -14,7 +14,6 @@ import {
   ChevronDown,
   Keyboard,
   Search,
-  UserRound,
 } from 'lucide-react';
 import { ScanEvent } from '../types';
 
@@ -235,247 +234,66 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
       {/* ========================================================================= */}
       {/* CORNER STATS WIDGET (Top-Right on Desktop, Clean Strip on Mobile)         */}
       {/* ========================================================================= */}
-      {!isShowingPass && (
-        <div className="relative z-20 lg:absolute lg:top-5 lg:right-8 px-4 pt-3 lg:p-0 flex justify-center lg:justify-end">
-          <div className="inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 px-5 py-3.5 rounded-2xl bg-white/90 backdrop-blur-md border border-white shadow-[0_12px_32px_-8px_rgba(30,58,138,0.14)] text-sm">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1a6cf6] flex items-center justify-center shrink-0">
-                <Users className="w-[18px] h-[18px]" />
-              </div>
-              <div className="leading-tight">
-                <span className="text-xs text-slate-500 block">ผู้เข้าใช้วันนี้</span>
-                <span className="text-sm sm:text-base font-bold text-[#0f2557] tabular-nums">
-                  {todayUniqueStudents} คน
-                </span>
-              </div>
+      <div className="relative z-20 lg:absolute lg:top-5 lg:right-8 px-4 pt-3 lg:p-0 flex justify-center lg:justify-end">
+        <div className="inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 px-5 py-3.5 rounded-2xl bg-white/90 backdrop-blur-md border border-white shadow-[0_12px_32px_-8px_rgba(30,58,138,0.14)] text-sm">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1a6cf6] flex items-center justify-center shrink-0">
+              <Users className="w-[18px] h-[18px]" />
             </div>
-
-            <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
-
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                <GraduationCap className="w-[18px] h-[18px]" />
-              </div>
-              <div className="leading-tight">
-                <span className="text-xs text-slate-500 block">ชั้นปีมากสุด</span>
-                <span className="text-sm sm:text-base font-bold text-slate-800">
-                  {topYearLevel || '-'}
-                </span>
-              </div>
+            <div className="leading-tight">
+              <span className="text-xs text-slate-500 block">ผู้เข้าใช้วันนี้</span>
+              <span className="text-sm sm:text-base font-bold text-[#0f2557] tabular-nums">
+                {todayUniqueStudents} คน
+              </span>
             </div>
+          </div>
 
-            <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
+          <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
 
-            <div className="flex items-center gap-2.5 max-w-[240px]">
-              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <Building2 className="w-[18px] h-[18px]" />
-              </div>
-              <div className="min-w-0 leading-tight">
-                <span className="text-xs text-slate-500 block">คณะมากสุด</span>
-                <span
-                  className="text-sm sm:text-base font-bold text-slate-800 block truncate"
-                  title={topFaculty || '-'}
-                >
-                  {topFaculty || '-'}
-                </span>
-              </div>
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+              <GraduationCap className="w-[18px] h-[18px]" />
+            </div>
+            <div className="leading-tight">
+              <span className="text-xs text-slate-500 block">ชั้นปีมากสุด</span>
+              <span className="text-sm sm:text-base font-bold text-slate-800">
+                {topYearLevel || '-'}
+              </span>
+            </div>
+          </div>
+
+          <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
+
+          <div className="flex items-center gap-2.5 max-w-[240px]">
+            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+              <Building2 className="w-[18px] h-[18px]" />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <span className="text-xs text-slate-500 block">คณะมากสุด</span>
+              <span
+                className="text-sm sm:text-base font-bold text-slate-800 block truncate"
+                title={topFaculty || '-'}
+              >
+                {topFaculty || '-'}
+              </span>
             </div>
           </div>
         </div>
-      )}
+      </div>
 
       {/* ========================================================================= */}
-      {/* CORNER STATS WIDGET (Top-Right on Desktop, Clean Strip on Mobile)         */}
-      {/* ========================================================================= */}
-      {!isShowingPass && (
-        <div className="relative z-20 lg:absolute lg:top-5 lg:right-8 px-4 pt-3 lg:p-0 flex justify-center lg:justify-end">
-          <div className="inline-flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5 px-5 py-3.5 rounded-2xl bg-white/90 backdrop-blur-md border border-white shadow-[0_12px_32px_-8px_rgba(30,58,138,0.14)] text-sm">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-blue-50 text-[#1a6cf6] flex items-center justify-center shrink-0">
-                <Users className="w-[18px] h-[18px]" />
-              </div>
-              <div className="leading-tight">
-                <span className="text-xs text-slate-500 block">ผู้เข้าใช้วันนี้</span>
-                <span className="text-sm sm:text-base font-bold text-[#0f2557] tabular-nums">
-                  {todayUniqueStudents} คน
-                </span>
-              </div>
-            </div>
-
-            <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
-
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                <GraduationCap className="w-[18px] h-[18px]" />
-              </div>
-              <div className="leading-tight">
-                <span className="text-xs text-slate-500 block">ชั้นปีมากสุด</span>
-                <span className="text-sm sm:text-base font-bold text-slate-800">
-                  {topYearLevel || '-'}
-                </span>
-              </div>
-            </div>
-
-            <div className="hidden sm:block h-8 w-px bg-slate-200/80" />
-
-            <div className="flex items-center gap-2.5 max-w-[240px]">
-              <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                <Building2 className="w-[18px] h-[18px]" />
-              </div>
-              <div className="min-w-0 leading-tight">
-                <span className="text-xs text-slate-500 block">คณะมากสุด</span>
-                <span
-                  className="text-sm sm:text-base font-bold text-slate-800 block truncate"
-                  title={topFaculty || '-'}
-                >
-                  {topFaculty || '-'}
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ========================================================================= */}
-      {/* LAYER 2: MAIN HERO STAGE (Ready Hero OR Non-Blocking In-Place Pass)       */}
+      {/* LAYER 2: MAIN HERO STAGE — Persistent Left Scan Prompt + Right Live Pass  */}
       {/* ========================================================================= */}
       <div className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 flex items-center py-6 sm:py-12">
-        {isShowingPass && latestScan ? (
-          /* NON-BLOCKING IN-PLACE ACCESS PASS — Mobile-optimized & Royal-Blue Frosted Glass */
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-6 items-center">
+          {/* LEFT HERO (ALWAYS VISIBLE): Pill Tag + "กรุณาสแกนบัตร" + Subtitle + 3 Feature Items */}
           <div
-            key={`${latestScan.student_code}-${latestScan.access_time}`}
-            className="w-full max-w-4xl mx-auto bg-white/90 backdrop-blur-xl rounded-2xl sm:rounded-3xl border border-white shadow-[0_24px_60px_-15px_rgba(30,64,175,0.2)] overflow-hidden animate-pass-in"
+            className={`lg:col-span-6 text-center lg:text-left lg:pl-6 xl:pl-12 ${
+              isShowingPass ? 'order-2 lg:order-1' : ''
+            }`}
           >
-            {/* Royal-Blue Gradient Header matching the Library Card aesthetic */}
-            <div className="bg-gradient-to-r from-[#1e3a8a] via-[#2563eb] to-[#3b82f6] px-4 py-3.5 sm:px-8 sm:py-4 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-white">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
-                  <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
-                </div>
-                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 min-w-0">
-                  <span className="text-sm sm:text-lg font-bold tracking-tight text-white">
-                    บันทึกเวลาเข้าใช้ห้องสมุดสำเร็จ
-                  </span>
-                  {formattedTime && (
-                    <span className="text-xs sm:text-sm text-blue-100 font-medium inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 shrink-0 text-blue-200" />
-                      เวลา {formattedTime} น.
-                    </span>
-                  )}
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 w-full sm:w-auto justify-between sm:justify-end">
-                <span className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md text-white border border-white/25 text-[11px] sm:text-sm font-medium">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  พร้อมสแกนคนถัดไปได้ทันที
-                </span>
-                <button
-                  type="button"
-                  onClick={onDismissPass}
-                  className="p-1.5 sm:p-2 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer"
-                  title="กลับสู่หน้าพร้อมสแกน"
-                  aria-label="กลับสู่หน้าพร้อมสแกน"
-                >
-                  <X className="w-4 h-4 sm:w-5 sm:h-5" />
-                </button>
-              </div>
-            </div>
-
-            {/* 5-second Auto-Reset Luminous Progress Bar */}
-            <div className="h-[3px] w-full bg-blue-100/80 overflow-hidden">
-              <div className="h-full bg-gradient-to-r from-emerald-400 via-sky-400 to-blue-500 animate-shrink-width" />
-            </div>
-
-            {/* Student Identity & Academic Info */}
-            <div className="px-4 py-5 sm:px-8 sm:py-8 space-y-4 sm:space-y-6 bg-gradient-to-br from-white/95 via-white/95 to-blue-50/45">
-              <div className="flex items-center gap-3.5 sm:gap-4 pb-4 sm:pb-5 border-b border-blue-100/70">
-                <div className="hidden sm:flex w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100 text-blue-600 items-center justify-center shrink-0">
-                  <UserRound className="w-7 h-7" />
-                </div>
-                <div>
-                  <span className="text-[11px] sm:text-xs font-semibold text-blue-600/80 uppercase tracking-wider block mb-0.5">
-                    รหัสนักศึกษา
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-                    <h2 className="text-3xl sm:text-[2.75rem] font-bold text-slate-900 tracking-tight tabular-nums leading-none">
-                      {latestScan.student_code}
-                    </h2>
-                    {latestScan.study_year && latestScan.study_year !== '-' && (
-                      <span className="inline-flex items-center px-3 py-1 rounded-full text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow-xs whitespace-nowrap">
-                        {latestScan.study_year}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* 4 Soft Frosted Blue-Tinted Info Tiles matching Homepage Palette */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3.5">
-                <div className="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white/85 border border-blue-100/80 shadow-2xs flex items-start gap-3 sm:gap-3.5">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50 text-blue-600 shrink-0 mt-0.5">
-                    <Building2 className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-xs sm:text-sm font-medium text-slate-500 block">คณะ</span>
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 mt-0.5 break-words leading-snug">
-                      {latestScan.faculty || '-'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white/85 border border-blue-100/80 shadow-2xs flex items-start gap-3 sm:gap-3.5">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50 text-blue-600 shrink-0 mt-0.5">
-                    <BookOpen className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-xs sm:text-sm font-medium text-slate-500 block">
-                      สาขาวิชา
-                    </span>
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 mt-0.5 break-words leading-snug">
-                      {latestScan.department || '-'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white/85 border border-blue-100/80 shadow-2xs flex items-start gap-3 sm:gap-3.5">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-sky-50 text-sky-600 shrink-0 mt-0.5">
-                    <Calendar className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-xs sm:text-sm font-medium text-slate-500 block">
-                      ปีการศึกษาที่เข้า
-                    </span>
-                    <p className="text-sm sm:text-base font-semibold text-slate-900 mt-0.5 tabular-nums">
-                      {latestScan.entry_year && latestScan.entry_year !== '-'
-                        ? `พ.ศ. ${latestScan.entry_year}`
-                        : '-'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="p-3.5 sm:p-5 rounded-xl sm:rounded-2xl bg-white/85 border border-blue-100/80 shadow-2xs flex items-start gap-3 sm:gap-3.5">
-                  <div className="p-2 sm:p-2.5 rounded-xl bg-blue-50 text-blue-600 shrink-0 mt-0.5">
-                    <GraduationCap className="w-4 h-4 sm:w-5 sm:h-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-xs sm:text-sm font-medium text-slate-500 block">
-                      รูปแบบหลักสูตร
-                    </span>
-                    <p className="text-sm sm:text-base font-semibold text-blue-700 mt-0.5 leading-snug">
-                      {latestScan.degree_level || '-'}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          /* FORMAL READY-TO-SCAN HERO — Responsive Mobile + Desktop */
-          <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-10 lg:gap-4 items-center">
-            {/* LEFT HERO: Pill Tag + "กรุณาสแกนบัตร" + Subtitle + 3 Clean Feature Items */}
-            <div className="lg:col-span-6 text-center lg:text-left lg:pl-6 xl:pl-12">
-              {/* Soft Ice-Blue Status Pill */}
+            {/* Status Pills Row */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full bg-[#e8f1ff]/95 border border-[#d4e5ff] text-[#1e3a6d] text-xs sm:text-sm font-medium shadow-2xs">
                 <CreditCard className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1a6cf6] shrink-0" />
                 <span>
@@ -488,96 +306,233 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                 )}
               </div>
 
-              {/* Bold Two-Tone Hero Headline matching reference exact Navy + Royal Blue */}
-              <div className="mt-4 sm:mt-5 flex justify-center lg:justify-start">
-                <div className="relative inline-block">
-                  <h2 className="text-[2.35rem] sm:text-6xl xl:text-[4.5rem] font-bold tracking-tight leading-[1.1] text-[#0f2557]">
-                    กรุณา<span className="text-[#1a6cf6]">สแกนบัตร</span>
-                  </h2>
-                  {/* 3 vibrant blue accent rays matching reference */}
-                  <svg
-                    viewBox="0 0 40 40"
-                    className="hidden sm:block w-9 h-9 text-[#2575fc] absolute -top-4 -right-10"
-                    aria-hidden="true"
-                  >
-                    <line
-                      x1="6"
-                      y1="15"
-                      x2="13"
-                      y2="4"
-                      stroke="currentColor"
-                      strokeWidth="3.8"
-                      strokeLinecap="round"
-                    />
-                    <line
-                      x1="13"
-                      y1="23"
-                      x2="28"
-                      y2="13"
-                      stroke="currentColor"
-                      strokeWidth="3.8"
-                      strokeLinecap="round"
-                    />
-                    <line
-                      x1="15"
-                      y1="32"
-                      x2="30"
-                      y2="29"
-                      stroke="currentColor"
-                      strokeWidth="3.8"
-                      strokeLinecap="round"
-                    />
-                  </svg>
+              {isShowingPass && (
+                <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50/95 border border-emerald-200/90 text-emerald-700 text-xs sm:text-sm font-semibold shadow-2xs animate-fadeIn">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>พร้อมสแกนคนถัดไปได้ทันที</span>
                 </div>
-              </div>
+              )}
+            </div>
 
-              {/* Subtitle — sleek regular weight like reference */}
-              <p className="text-base sm:text-2xl lg:text-[1.7rem] text-slate-600 font-normal mt-2.5 sm:mt-3.5 leading-snug">
-                เพื่อเข้าสู่ระบบและใช้งานห้องสมุด
-              </p>
-
-              {/* 3 Bare-Icon Feature Items — Clean 3-Col Grid on Mobile, Horizontal Row on Desktop */}
-              <div className="mt-6 sm:mt-9 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center lg:justify-start sm:gap-7">
-                <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-center sm:text-left">
-                  <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#1a6cf6] fill-[#1a6cf6]/15 stroke-[2] shrink-0" />
-                  <div className="leading-tight">
-                    <span className="text-xs sm:text-sm font-medium text-slate-700 block">
-                      บันทึกเวลา
-                    </span>
-                    <span className="text-[11px] sm:text-sm font-normal text-slate-600">
-                      ได้ง่ายขึ้น
-                    </span>
-                  </div>
-                </div>
-
-                <div className="hidden sm:block h-8 w-px bg-slate-300/75" />
-
-                <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-center sm:text-left">
-                  <Clock className="w-6 h-6 sm:w-7 sm:h-7 text-[#1a6cf6] stroke-[1.9] shrink-0" />
-                  <div className="leading-tight">
-                    <span className="text-xs sm:text-sm font-medium text-slate-700 block">
-                      ตรวจสอบข้อมูล
-                    </span>
-                    <span className="text-[11px] sm:text-sm font-normal text-slate-600">
-                      ได้ทันที
-                    </span>
-                  </div>
-                </div>
-
-                <div className="hidden sm:block h-8 w-px bg-slate-300/75" />
-
-                <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 text-center sm:text-left">
-                  <Smile className="w-6 h-6 sm:w-7 sm:h-7 text-[#1a6cf6] stroke-[1.9] shrink-0" />
-                  <span className="text-xs sm:text-sm font-medium text-slate-700 leading-tight">
-                    ใช้บริการได้ทุกคน
-                  </span>
-                </div>
+            {/* Bold Two-Tone Hero Headline matching reference exact Navy + Royal Blue */}
+            <div className="mt-4 sm:mt-5 flex justify-center lg:justify-start">
+              <div className="relative inline-block">
+                <h2 className="text-[2.35rem] sm:text-6xl xl:text-[4.5rem] font-bold tracking-tight leading-[1.1] text-[#0f2557]">
+                  กรุณา<span className="text-[#1a6cf6]">สแกนบัตร</span>
+                </h2>
+                {/* 3 vibrant blue accent rays matching reference */}
+                <svg
+                  viewBox="0 0 40 40"
+                  className="hidden sm:block w-9 h-9 text-[#2575fc] absolute -top-4 -right-10"
+                  aria-hidden="true"
+                >
+                  <line
+                    x1="6"
+                    y1="15"
+                    x2="13"
+                    y2="4"
+                    stroke="currentColor"
+                    strokeWidth="3.8"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1="13"
+                    y1="23"
+                    x2="28"
+                    y2="13"
+                    stroke="currentColor"
+                    strokeWidth="3.8"
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1="15"
+                    y1="32"
+                    x2="30"
+                    y2="29"
+                    stroke="currentColor"
+                    strokeWidth="3.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </div>
             </div>
 
-            {/* RIGHT HERO: 3D Tilted Library Card Hovering Over Glowing Neon-Blue Scanner Pad */}
-            <div className="lg:col-span-6 flex items-center justify-center relative py-2 sm:py-4">
-              <div className="relative w-full max-w-[330px] sm:max-w-[460px] flex flex-col items-center">
+            {/* Subtitle — sleek regular weight like reference */}
+            <p className="text-base sm:text-2xl lg:text-[1.7rem] text-slate-600 font-normal mt-2.5 sm:mt-3.5 leading-snug">
+              เพื่อเข้าสู่ระบบและใช้งานห้องสมุด
+            </p>
+
+            {/* 3 Bare-Icon Feature Items — Clean 3-Col Grid on Mobile, Horizontal Row on Desktop */}
+            <div className="mt-6 sm:mt-9 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:justify-center lg:justify-start sm:gap-7">
+              <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-center sm:text-left">
+                <BookOpen className="w-6 h-6 sm:w-7 sm:h-7 text-[#1a6cf6] fill-[#1a6cf6]/15 stroke-[2] shrink-0" />
+                <div className="leading-tight">
+                  <span className="text-xs sm:text-sm font-medium text-slate-700 block">
+                    บันทึกเวลา
+                  </span>
+                  <span className="text-[11px] sm:text-sm font-normal text-slate-600">
+                    ได้ง่ายขึ้น
+                  </span>
+                </div>
+              </div>
+
+              <div className="hidden sm:block h-8 w-px bg-slate-300/75" />
+
+              <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3 text-center sm:text-left">
+                <Clock className="w-6 h-6 sm:w-7 sm:h-7 text-[#1a6cf6] stroke-[1.9] shrink-0" />
+                <div className="leading-tight">
+                  <span className="text-xs sm:text-sm font-medium text-slate-700 block">
+                    ตรวจสอบข้อมูล
+                  </span>
+                  <span className="text-[11px] sm:text-sm font-normal text-slate-600">
+                    ได้ทันที
+                  </span>
+                </div>
+              </div>
+
+              <div className="hidden sm:block h-8 w-px bg-slate-300/75" />
+
+              <div className="flex flex-col sm:flex-row items-center gap-1.5 sm:gap-2.5 text-center sm:text-left">
+                <Smile className="w-6 h-6 sm:w-7 sm:h-7 text-[#1a6cf6] stroke-[1.9] shrink-0" />
+                <span className="text-xs sm:text-sm font-medium text-slate-700 leading-tight">
+                  ใช้บริการได้ทุกคน
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT HERO: Morphs smoothly between Idle 3D Card/Scanner AND Live Check-in Pass */}
+          <div
+            className={`lg:col-span-6 flex items-center justify-center relative py-2 sm:py-4 lg:min-h-[420px] ${
+              isShowingPass ? 'order-1 lg:order-2 lg:pt-14' : 'lg:pt-10'
+            }`}
+          >
+            {isShowingPass && latestScan ? (
+              /* RIGHT LIVE PASS CARD — Smoothly morphs from tilted Library Card with matching styling */
+              <div
+                key={`${latestScan.student_code}-${latestScan.access_time}`}
+                className="w-full max-w-[460px] mx-auto bg-white/95 backdrop-blur-xl rounded-2xl border-2 border-white shadow-[0_26px_55px_-14px_rgba(26,108,246,0.28)] ring-1 ring-blue-200/60 overflow-hidden animate-card-morph"
+              >
+                {/* Royal-Blue Gradient Header matching LIBRARY CARD */}
+                <div className="bg-gradient-to-r from-[#1d5ce5] via-[#2674f7] to-[#4f9aff] px-5 py-3.5 flex items-center justify-between gap-2.5 text-white">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-300" />
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-sm sm:text-base font-semibold tracking-tight text-white block leading-tight">
+                        บันทึกเวลาเข้าใช้สำเร็จ
+                      </span>
+                      {formattedTime && (
+                        <span className="text-[11px] sm:text-xs text-blue-100 font-normal inline-flex items-center gap-1 mt-0.5">
+                          <Clock className="w-3 h-3 shrink-0 text-blue-100" />
+                          เวลา {formattedTime} น.
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={onDismissPass}
+                    className="p-1.5 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer shrink-0"
+                    title="กลับสู่ภาพแท่นสแกน"
+                    aria-label="กลับสู่ภาพแท่นสแกน"
+                  >
+                    <X className="w-4 h-4 sm:w-5 sm:h-5" />
+                  </button>
+                </div>
+
+                {/* Student Identity & Academic Info — Matches Card Face Aesthetic */}
+                <div className="p-5 sm:p-6 space-y-4 bg-gradient-to-br from-white via-[#f8fbff] to-[#eef5ff]">
+                  <div className="flex items-center gap-4 pb-3.5 border-b border-blue-100/80">
+                    <div className="w-14 h-14 rounded-2xl bg-[#dcebff] flex items-center justify-center shrink-0">
+                      <svg viewBox="0 0 64 64" className="w-10 h-10 text-[#2563eb]" aria-hidden="true">
+                        <circle cx="32" cy="23" r="10.5" fill="currentColor" />
+                        <path
+                          d="M14,53 C14,41 22,36 32,36 C42,36 50,41 50,53 Z"
+                          fill="currentColor"
+                        />
+                      </svg>
+                    </div>
+                    <div className="min-w-0">
+                      <span className="text-[11px] font-semibold text-blue-600/80 uppercase tracking-wider block">
+                        รหัสนักศึกษา
+                      </span>
+                      <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
+                        <h3 className="text-2xl sm:text-3xl font-bold text-[#0f2557] tracking-tight tabular-nums leading-none">
+                          {latestScan.student_code}
+                        </h3>
+                        {latestScan.study_year && latestScan.study_year !== '-' && (
+                          <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-[#1a6cf6] text-white shadow-xs whitespace-nowrap">
+                            {latestScan.study_year}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* 4 Compact Frosted Info Tiles */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="p-3 sm:p-3.5 rounded-xl bg-white/90 border border-blue-100/80 shadow-2xs flex items-start gap-2.5">
+                      <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 shrink-0 mt-0.5">
+                        <Building2 className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-medium text-slate-500 block">คณะ</span>
+                        <p className="text-xs sm:text-sm font-semibold text-slate-900 mt-0.5 break-words leading-snug">
+                          {latestScan.faculty || '-'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-3 sm:p-3.5 rounded-xl bg-white/90 border border-blue-100/80 shadow-2xs flex items-start gap-2.5">
+                      <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 shrink-0 mt-0.5">
+                        <BookOpen className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-medium text-slate-500 block">สาขาวิชา</span>
+                        <p className="text-xs sm:text-sm font-semibold text-slate-900 mt-0.5 break-words leading-snug">
+                          {latestScan.department || '-'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-3 sm:p-3.5 rounded-xl bg-white/90 border border-blue-100/80 shadow-2xs flex items-start gap-2.5">
+                      <div className="p-1.5 rounded-lg bg-sky-50 text-sky-600 shrink-0 mt-0.5">
+                        <Calendar className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-medium text-slate-500 block">
+                          ปีการศึกษาที่เข้า
+                        </span>
+                        <p className="text-xs sm:text-sm font-semibold text-slate-900 mt-0.5 tabular-nums">
+                          {latestScan.entry_year && latestScan.entry_year !== '-'
+                            ? `พ.ศ. ${latestScan.entry_year}`
+                            : '-'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="p-3 sm:p-3.5 rounded-xl bg-white/90 border border-blue-100/80 shadow-2xs flex items-start gap-2.5">
+                      <div className="p-1.5 rounded-lg bg-blue-50 text-blue-600 shrink-0 mt-0.5">
+                        <GraduationCap className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <span className="text-[11px] font-medium text-slate-500 block">
+                          รูปแบบหลักสูตร
+                        </span>
+                        <p className="text-xs sm:text-sm font-semibold text-blue-700 mt-0.5 leading-snug">
+                          {latestScan.degree_level || '-'}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* IDLE 3D TILTED LIBRARY CARD + GLOWING SCANNER PAD (Larger & Proportional to Live Pass) */
+              <div className="relative w-full max-w-[350px] sm:max-w-[500px] flex flex-col items-center animate-fadeIn">
                 {/* Soft subtle upward light arcs behind card & pad */}
                 <svg
                   viewBox="0 0 420 260"
@@ -600,23 +555,37 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                   />
                 </svg>
 
-                {/* Floating Tilted Student Library Card — Scaled cleanly for mobile */}
+                {/* Floating Tilted Student Library Card — Larger scale to match Live Pass Card */}
                 <div className="relative z-20 mb-2 sm:mb-4 animate-card-float">
-                  <div className="w-[235px] sm:w-[335px] rounded-2xl bg-white/95 backdrop-blur-md border-2 border-white shadow-[0_26px_50px_-14px_rgba(26,108,246,0.28)] ring-1 ring-blue-200/60 overflow-hidden">
-                    {/* Royal Blue Card Header matching reference */}
-                    <div className="bg-gradient-to-r from-[#1d5ce5] via-[#2674f7] to-[#4f9aff] px-4 py-2.5 sm:px-5 sm:py-3.5 flex items-center gap-2 sm:gap-2.5 text-white">
-                      <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-white fill-white/90 shrink-0" />
-                      <span className="text-xs sm:text-base font-semibold tracking-wider uppercase">
-                        LIBRARY CARD
+                  <div className="w-[270px] sm:w-[395px] rounded-2xl bg-white/95 backdrop-blur-md border-2 border-white shadow-[0_26px_50px_-14px_rgba(26,108,246,0.28)] ring-1 ring-blue-200/60 overflow-hidden">
+                    {/* Royal Blue Card Header with SSKRU Logo & "บัตรนักศึกษา" */}
+                    <div className="bg-gradient-to-r from-[#1d5ce5] via-[#2674f7] to-[#4f9aff] px-4 py-2.5 sm:px-5 sm:py-3 flex items-center justify-between gap-2.5 text-white">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-white/95 p-0.5 shadow-2xs flex items-center justify-center shrink-0">
+                          <img
+                            src="/images/sskru-logo.png"
+                            alt="ตรามหาวิทยาลัยราชภัฏศรีสะเกษ"
+                            className="w-full h-full object-contain"
+                          />
+                        </div>
+                        <span className="text-sm sm:text-base font-semibold tracking-wide">
+                          บัตรนักศึกษา
+                        </span>
+                      </div>
+                      <span className="text-[10px] sm:text-xs font-medium text-blue-100 shrink-0">
+                        มรภ.ศรีสะเกษ
                       </span>
                     </div>
 
+                    {/* Black Magnetic Stripe (Indicates Back of Student ID Card) */}
+                    <div className="w-full h-6 sm:h-8 bg-slate-900" aria-hidden="true" />
+
                     {/* Card Body: Solid Blue Avatar + Sleek Info Bars + Crisp Barcode */}
-                    <div className="p-4 sm:p-6 space-y-3 sm:space-y-3.5 bg-gradient-to-br from-white via-[#f8fbff] to-[#eef5ff]">
-                      <div className="flex items-center gap-3 sm:gap-4">
+                    <div className="p-4 sm:p-6 space-y-3.5 sm:space-y-4 bg-gradient-to-br from-white via-[#f8fbff] to-[#eef5ff]">
+                      <div className="flex items-center gap-3.5 sm:gap-5">
                         {/* Rounded Ice-Blue Avatar Box with Solid Blue Silhouette */}
-                        <div className="w-12 h-12 sm:w-[4.5rem] sm:h-[4.5rem] rounded-xl sm:rounded-2xl bg-[#dcebff] flex items-center justify-center shrink-0">
-                          <svg viewBox="0 0 64 64" className="w-9 h-9 sm:w-12 sm:h-12 text-[#2563eb]" aria-hidden="true">
+                        <div className="w-13 h-13 sm:w-[5.25rem] sm:h-[5.25rem] rounded-xl sm:rounded-2xl bg-[#dcebff] flex items-center justify-center shrink-0">
+                          <svg viewBox="0 0 64 64" className="w-10 h-10 sm:w-14 sm:h-14 text-[#2563eb]" aria-hidden="true">
                             <circle cx="32" cy="23" r="10.5" fill="currentColor" />
                             <path
                               d="M14,53 C14,41 22,36 32,36 C42,36 50,41 50,53 Z"
@@ -626,10 +595,10 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                         </div>
 
                         {/* Clean Info Bars matching reference card */}
-                        <div className="flex-1 space-y-2 sm:space-y-2.5">
-                          <div className="h-2.5 sm:h-3 w-full rounded-full bg-slate-300/80" />
-                          <div className="h-2.5 sm:h-3 w-5/6 rounded-full bg-slate-300/65" />
-                          <div className="h-2.5 sm:h-3 w-3/5 rounded-full bg-slate-200/90" />
+                        <div className="flex-1 space-y-2.5 sm:space-y-3">
+                          <div className="h-2.5 sm:h-3.5 w-full rounded-full bg-slate-300/80" />
+                          <div className="h-2.5 sm:h-3.5 w-5/6 rounded-full bg-slate-300/65" />
+                          <div className="h-2.5 sm:h-3.5 w-3/5 rounded-full bg-slate-200/90" />
                         </div>
                       </div>
 
@@ -834,9 +803,9 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                   </svg>
                 </div>
               </div>
-            </div>
+            )}
           </div>
-        )}
+        </div>
       </div>
 
       {/* ========================================================================= */}
