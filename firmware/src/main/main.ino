@@ -12,6 +12,7 @@
 
 #include <Arduino.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <HTTPClient.h>
 #include <ArduinoJson.h>
 
@@ -21,9 +22,8 @@
 const char* WIFI_SSID       = "PRAPAI2WiFi_2G";
 const char* WIFI_PASSWORD   = "0874492810";
 
-// Server API Endpoint (Render หรือ Local FastAPI)
-const char* SERVER_BASE_URL = "http://192.168.1.100:8000";
-const char* DEVICE_API_KEY  = "lib_esp32_secret_key_prod_998877";
+// Server API Endpoint (Vercel Serverless)
+const char* SERVER_BASE_URL = "https://library-barcode-system.vercel.app";
 const char* DEVICE_ID       = "ESP32_LIBRARY_SCANNER_01";
 
 // ==============================================================================
@@ -54,6 +54,8 @@ const unsigned long HEARTBEAT_INTERVAL_MS = 60000;
 unsigned long ledOffTime = 0;
 bool isLedActive = false;
 unsigned long lastWifiCheck = 0;
+String lastScannedBarcode = "";
+unsigned long lastScannedTime = 0;
 
 void enqueueOfflineScan(const char* code) {
     if (queueCount >= OFFLINE_QUEUE_CAPACITY) {
@@ -129,12 +131,18 @@ bool sendBarcodeScan(const char* barcode) {
         return false;
     }
 
+    WiFiClientSecure client;
+    client.setInsecure(); // ข้ามการตรวจ SSL Root CA บน ESP32 เพื่อเชื่อมต่อ HTTPS Vercel ได้ทันที
+
     HTTPClient http;
-    String url = String(SERVER_BASE_URL) + "/api/v1/scan/barcode";
-    http.begin(url);
+    String url = String(SERVER_BASE_URL) + "/api/scan";
+    if (!http.begin(client, url)) {
+        Serial.println("[ERROR] ไม่สามารถเริ่มต้นเชื่อมต่อ HTTPS ได้");
+        triggerError();
+        return false;
+    }
     http.addHeader("Content-Type", "application/json");
-    http.addHeader("X-API-KEY", DEVICE_API_KEY);
-    http.setTimeout(2500);
+    http.setTimeout(10000);
 
     JsonDocument doc;
     doc["barcode"] = barcode;
@@ -146,13 +154,17 @@ bool sendBarcodeScan(const char* barcode) {
     http.end();
 
     if (httpCode == 200) {
-        Serial.printf("[SCAN] บันทึกสำเร็จ: %s\n", barcode);
+        if (response.indexOf("\"INVALID\"") >= 0 || response.indexOf("\"REJECTED\"") >= 0) {
+            Serial.printf("[INVALID] รหัสไม่ถูกต้อง: %s\n", barcode);
+            triggerError();
+            return false;
+        }
+        Serial.printf("[SCAN] บันทึกขึ้นเว็บสำเร็จ: %s\n", barcode);
         triggerSuccess();
         return true;
     } else {
         Serial.printf("[ERROR] สแกนไม่สำเร็จ (HTTP %d, ตอบกลับ: %s)\n", httpCode, response.c_str());
         if (httpCode >= 500 || httpCode == -1) {
-            // ปัญหาเซิร์ฟเวอร์ล่ม/เน็ตหลุด ให้เข้าคิวออฟไลน์
             enqueueOfflineScan(barcode);
         }
         triggerError();
@@ -163,48 +175,95 @@ bool sendBarcodeScan(const char* barcode) {
 void flushOfflineQueue() {
     if (WiFi.status() != WL_CONNECTED || queueCount == 0) return;
     Serial.printf("[FLUSH] กำลังส่งข้อมูลค้าง %d รายการ...\n", queueCount);
+
+    WiFiClientSecure client;
+    client.setInsecure();
+
     while (queueCount > 0 && WiFi.status() == WL_CONNECTED) {
         QueuedScan scan = offlineQueue[queueHead];
         queueHead = (queueHead + 1) % OFFLINE_QUEUE_CAPACITY;
         queueCount--;
 
         HTTPClient http;
-        String url = String(SERVER_BASE_URL) + "/api/v1/scan/barcode";
-        http.begin(url);
-        http.addHeader("Content-Type", "application/json");
-        http.addHeader("X-API-KEY", DEVICE_API_KEY);
-        http.setTimeout(2000);
+        String url = String(SERVER_BASE_URL) + "/api/scan";
+        if (http.begin(client, url)) {
+            http.addHeader("Content-Type", "application/json");
+            http.setTimeout(10000);
 
-        JsonDocument doc;
-        doc["barcode"] = scan.barcode;
-        String requestBody;
-        serializeJson(doc, requestBody);
-        http.POST(requestBody);
-        http.end();
+            JsonDocument doc;
+            doc["barcode"] = scan.barcode;
+            String requestBody;
+            serializeJson(doc, requestBody);
+            int code = http.POST(requestBody);
+            http.end();
+            if (code != 200) {
+                Serial.printf("[FLUSH ERROR] HTTP %d\n", code);
+                break;
+            }
+        }
         delay(100);
     }
 }
 
-void sendHeartbeat() {
-    if (WiFi.status() != WL_CONNECTED) return;
-    HTTPClient http;
-    String url = String(SERVER_BASE_URL) + "/api/v1/scan/heartbeat";
-    http.begin(url);
-    http.addHeader("Content-Type", "application/json");
-    http.addHeader("X-API-KEY", DEVICE_API_KEY);
-    http.setTimeout(3000);
+// ตั้งค่า GM805-S ผ่าน UART ให้เปิดไฟแดงเล็งเป้าตลอดเวลา + สแกนต่อเนื่องอัตโนมัติ (Register 0x0000)
+void configureGM805SContinuousAiming() {
+    while (Serial2.available()) Serial2.read(); // ล้างบัฟเฟอร์เก่า
 
-    JsonDocument doc;
-    doc["device_id"]  = DEVICE_ID;
-    doc["ip_address"] = WiFi.localIP().toString();
-    doc["rssi"]       = WiFi.RSSI();
-    doc["free_heap"]  = ESP.getFreeHeap();
-    doc["uptime_sec"] = millis() / 1000;
+    // 1. อ่านค่า Register 0x0000 ปัจจุบัน
+    const uint8_t readCmd[9] = {0x7E, 0x00, 0x07, 0x01, 0x00, 0x00, 0x01, 0xAB, 0xCD};
+    Serial2.write(readCmd, sizeof(readCmd));
+    delay(120);
 
-    String body;
-    serializeJson(doc, body);
-    http.POST(body);
-    http.end();
+    uint8_t resp[16];
+    int idx = 0;
+    while (Serial2.available() && idx < (int)sizeof(resp)) {
+        resp[idx++] = Serial2.read();
+    }
+
+    // ค่าเริ่มต้น (หากอ่านไม่ตอบกลับ ให้ใช้ 0x80 เพื่อให้ไฟส่องสว่างเปิด)
+    uint8_t regVal = 0x80;
+    if (idx >= 5 && resp[0] == 0x02 && resp[1] == 0x00) {
+        regVal = resp[4];
+        Serial.printf("[GM805-S] อ่านค่า Register 0x0000 เดิมได้: 0x%02X\n", regVal);
+    } else {
+        Serial.println("[GM805-S] ไม่พบคำตอบ Read Register (กำลังส่งคำสั่งตั้งค่าไฟแดงตรงๆ... หากยังไม่ติดให้เช็กสลับสาย RX/TX)");
+    }
+
+    // 2. ตั้ง Bits[5:4] = 10 (0x20: ไฟแดงเล็งเป้าติดตลอด) และ Bits[1:0] = 10 (0x02: โหมดสแกนต่อเนื่อง)
+    regVal = (regVal & ~0x33) | 0x22;
+
+    const uint8_t writeCmd[9] = {0x7E, 0x00, 0x08, 0x01, 0x00, 0x00, regVal, 0xAB, 0xCD};
+    Serial2.write(writeCmd, sizeof(writeCmd));
+    delay(120);
+    while (Serial2.available()) Serial2.read();
+
+    // 3. บังคับ Register 0x000D Bits[1:0] = 00 (ส่งข้อมูลออกสาย UART TTL ไม่ใช่ USB HID)
+    const uint8_t read0DCmd[9] = {0x7E, 0x00, 0x07, 0x01, 0x00, 0x0D, 0x01, 0xAB, 0xCD};
+    Serial2.write(read0DCmd, sizeof(read0DCmd));
+    delay(120);
+    uint8_t resp0D[16];
+    int idx0D = 0;
+    while (Serial2.available() && idx0D < (int)sizeof(resp0D)) {
+        resp0D[idx0D++] = Serial2.read();
+    }
+    uint8_t reg0D = 0x00;
+    if (idx0D >= 5 && resp0D[0] == 0x02 && resp0D[1] == 0x00) {
+        reg0D = resp0D[4];
+        Serial.printf("[GM805-S] อ่านค่า Register 0x000D เดิมได้: 0x%02X\n", reg0D);
+    }
+    reg0D = reg0D & ~0x03; // Bits[1:0] = 00 -> Serial UART Output
+    const uint8_t write0DCmd[9] = {0x7E, 0x00, 0x08, 0x01, 0x00, 0x0D, reg0D, 0xAB, 0xCD};
+    Serial2.write(write0DCmd, sizeof(write0DCmd));
+    delay(120);
+    while (Serial2.available()) Serial2.read();
+
+    // 4. บันทึกค่าทั้งหมดลงหน่วยความจำถาวร (EEPROM)
+    const uint8_t saveCmd[9] = {0x7E, 0x00, 0x09, 0x01, 0x00, 0x00, 0x00, 0xAB, 0xCD};
+    Serial2.write(saveCmd, sizeof(saveCmd));
+    delay(150);
+    while (Serial2.available()) Serial2.read();
+
+    Serial.printf("[GM805-S] ตั้งค่าไฟแดง + สแกนต่อเนื่อง + UART Output เรียบร้อย (0x0000=0x%02X, 0x000D=0x%02X)\n", regVal, reg0D);
 }
 
 void setup() {
@@ -216,6 +275,8 @@ void setup() {
     Serial2.begin(GM805S_BAUD, SERIAL_8N1, PIN_GM805S_RX, PIN_GM805S_TX);
     Serial2.setTimeout(50); // ตอบสนองเร็วทันใจ
     Serial.printf("[HARDWARE] GM805-S พร้อมใช้งานที่ %d baud (RX: GPIO %d, TX: GPIO %d)\n", GM805S_BAUD, PIN_GM805S_RX, PIN_GM805S_TX);
+    delay(300);
+    configureGM805SContinuousAiming();
 
     // 2. ตั้งค่าไฟ LED และ Passive Buzzer
     pinMode(PIN_LED_GREEN, OUTPUT);
@@ -253,12 +314,6 @@ void loop() {
         }
     }
 
-    // Ping Heartbeat ทุก 1 นาที
-    if (currentMillis - lastHeartbeatTime >= HEARTBEAT_INTERVAL_MS) {
-        lastHeartbeatTime = currentMillis;
-        sendHeartbeat();
-    }
-
     // ปิดไฟ LED อัตโนมัติเมื่อครบเวลา
     if (isLedActive && currentMillis >= ledOffTime) {
         digitalWrite(PIN_LED_GREEN, LOW);
@@ -268,12 +323,23 @@ void loop() {
 
     // 1. รับค่าจากเครื่องสแกนบาร์โค้ด GM805-S ผ่าน HardwareSerial (Serial2)
     if (Serial2.available()) {
-        String barcode = Serial2.readStringUntil('\r');
-        barcode.trim();
-        while (barcode.length() > 0 && (barcode[0] == '\n' || barcode[0] == '\r')) {
-            barcode.remove(0, 1);
+        delay(35); // รอให้ข้อมูลทั้งชุดไหลเข้ามาครบ
+        String barcode = "";
+        while (Serial2.available()) {
+            char c = (char)Serial2.read();
+            if (c != '\r' && c != '\n') {
+                barcode += c;
+            }
         }
-        if (barcode.length() >= 8) {
+        barcode.trim();
+        if (barcode.length() > 0) {
+            // กันสแกนรหัสเดิมซ้ำรัวๆ ภายใน 2.5 วินาที (โหมด Continuous)
+            if (barcode == lastScannedBarcode && (millis() - lastScannedTime) < 2500) {
+                return;
+            }
+            lastScannedBarcode = barcode;
+            lastScannedTime = millis();
+
             Serial.printf("[GM805-S SCANNED] รหัส: %s\n", barcode.c_str());
             sendBarcodeScan(barcode.c_str());
         }
