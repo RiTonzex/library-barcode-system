@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { Download, Search, Clock, ChevronLeft, ChevronRight, Users, X } from 'lucide-react';
+import { Download, Search, Clock, ChevronLeft, ChevronRight, Users, X, GraduationCap, Briefcase } from 'lucide-react';
 import { AccessLogItem } from '../types';
 
 interface Props {
@@ -237,14 +237,28 @@ export const RecentLogsTable: React.FC<Props> = React.memo(({ logs }) => {
                       {log.student_code}
                     </td>
 
-                    {/* ชั้นปี */}
+                    {/* ชั้นปี / ประเภท */}
                     <td className="py-4 px-5 text-center whitespace-nowrap">
-                      {log.study_year && log.study_year !== '-' ? (
-                        <span className="inline-flex items-center px-3.5 py-1 rounded-full text-sm font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                      {log.study_year === 'บุคลากร' ? (
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-sm font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          <Briefcase className="w-3.5 h-3.5" />
+                          บุคลากร
+                        </span>
+                      ) : log.study_year === 'บุคคลภายนอก' ? (
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-sm font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          <Users className="w-3.5 h-3.5" />
+                          บุคคลภายนอก
+                        </span>
+                      ) : log.study_year && log.study_year !== '-' ? (
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-sm font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                          <GraduationCap className="w-3.5 h-3.5" />
                           {log.study_year}
                         </span>
                       ) : (
-                        <span className="text-slate-400 font-semibold">-</span>
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-sm font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                          <GraduationCap className="w-3.5 h-3.5" />
+                          นักศึกษา
+                        </span>
                       )}
                     </td>
 

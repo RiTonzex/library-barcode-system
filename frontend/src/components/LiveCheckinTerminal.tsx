@@ -14,6 +14,7 @@ import {
   ChevronDown,
   Keyboard,
   Search,
+  Briefcase,
 } from 'lucide-react';
 import { ScanEvent } from '../types';
 import { VisitorType } from '../utils/decoder';
@@ -467,15 +468,19 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                 {/* Student Identity & Academic Info — Matches Card Face Aesthetic */}
                 <div className="p-5 sm:p-6 space-y-4 bg-gradient-to-br from-white via-[#f8fbff] to-[#eef5ff]">
                   <div className="flex items-center gap-4 pb-3.5 border-b border-blue-100/80">
-                    <div className="w-14 h-14 rounded-2xl bg-[#dcebff] flex items-center justify-center shrink-0">
-                      <svg viewBox="0 0 64 64" className="w-10 h-10 text-[#2563eb]" aria-hidden="true">
-                        <circle cx="32" cy="23" r="10.5" fill="currentColor" />
-                        <path
-                          d="M14,53 C14,41 22,36 32,36 C42,36 50,41 50,53 Z"
-                          fill="currentColor"
-                        />
-                      </svg>
-                    </div>
+                    {latestScan.study_year === 'บุคลากร' ? (
+                      <div className="w-14 h-14 rounded-2xl bg-emerald-100/90 text-emerald-700 flex items-center justify-center shrink-0">
+                        <Briefcase className="w-7 h-7" />
+                      </div>
+                    ) : latestScan.study_year === 'บุคคลภายนอก' ? (
+                      <div className="w-14 h-14 rounded-2xl bg-amber-100/90 text-amber-700 flex items-center justify-center shrink-0">
+                        <Users className="w-7 h-7" />
+                      </div>
+                    ) : (
+                      <div className="w-14 h-14 rounded-2xl bg-[#dcebff] text-[#2563eb] flex items-center justify-center shrink-0">
+                        <GraduationCap className="w-7 h-7" />
+                      </div>
+                    )}
                     <div className="min-w-0">
                       <span className="text-[11px] font-semibold text-blue-600/80 uppercase tracking-wider block">
                         {latestScan.study_year === 'บุคลากร'
@@ -488,9 +493,22 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                         <h3 className="text-2xl sm:text-3xl font-bold text-[#0f2557] tracking-tight tabular-nums leading-none">
                           {latestScan.student_code}
                         </h3>
-                        {latestScan.study_year && latestScan.study_year !== '-' && (
-                          <span className="inline-flex items-center px-3 py-0.5 rounded-full text-xs font-semibold bg-[#1a6cf6] text-white shadow-xs whitespace-nowrap">
-                            {latestScan.study_year}
+                        {latestScan.study_year === 'บุคลากร' ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-emerald-600 text-white shadow-xs whitespace-nowrap">
+                            <Briefcase className="w-3.5 h-3.5" />
+                            บุคลากร
+                          </span>
+                        ) : latestScan.study_year === 'บุคคลภายนอก' ? (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-amber-600 text-white shadow-xs whitespace-nowrap">
+                            <Users className="w-3.5 h-3.5" />
+                            บุคคลภายนอก
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-[#1a6cf6] text-white shadow-xs whitespace-nowrap">
+                            <GraduationCap className="w-3.5 h-3.5" />
+                            {latestScan.study_year && latestScan.study_year !== '-'
+                              ? `นักศึกษา • ${latestScan.study_year}`
+                              : 'นักศึกษา'}
                           </span>
                         )}
                       </div>
@@ -893,13 +911,14 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                   setBarcodeInput('');
                   setFeedback({ type: null, message: '' });
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                   visitorMode === 'STUDENT'
                     ? 'bg-blue-600 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                 }`}
               >
-                นักศึกษา (10 หลัก)
+                <GraduationCap className="w-4 h-4 shrink-0" />
+                <span>นักศึกษา (10 หลัก)</span>
               </button>
               <button
                 type="button"
@@ -908,13 +927,14 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                   setBarcodeInput('');
                   setFeedback({ type: null, message: '' });
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                   visitorMode === 'STAFF'
-                    ? 'bg-blue-600 text-white shadow-xs'
+                    ? 'bg-emerald-600 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                 }`}
               >
-                บุคลากร (รหัสสมาชิกห้องสมุด)
+                <Briefcase className="w-4 h-4 shrink-0" />
+                <span>บุคลากร (รหัสสมาชิกห้องสมุด)</span>
               </button>
               <button
                 type="button"
@@ -923,13 +943,14 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                   setBarcodeInput('');
                   setFeedback({ type: null, message: '' });
                 }}
-                className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
                   visitorMode === 'EXTERNAL'
-                    ? 'bg-blue-600 text-white shadow-xs'
+                    ? 'bg-amber-600 text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                 }`}
               >
-                บุคคลภายนอก (0001–0006)
+                <Users className="w-4 h-4 shrink-0" />
+                <span>บุคคลภายนอก (0001–0006)</span>
               </button>
             </div>
 
