@@ -36,7 +36,13 @@ export default async function handler(req, res) {
   }
 
   const rawBarcode = String(body?.barcode ?? '').trim();
-  const decoded = decodeStudentBarcode(rawBarcode);
+  const visitorType =
+    body?.visitor_type === 'STAFF' ||
+    body?.visitor_type === 'EXTERNAL' ||
+    body?.visitor_type === 'STUDENT'
+      ? body.visitor_type
+      : 'AUTO';
+  const decoded = decodeStudentBarcode(rawBarcode, { visitorType });
   const nowParts = getBangkokNowParts();
 
   if (!decoded.is_valid) {

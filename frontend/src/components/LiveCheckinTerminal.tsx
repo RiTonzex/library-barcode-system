@@ -16,13 +16,23 @@ import {
   Search,
 } from 'lucide-react';
 import { ScanEvent } from '../types';
+import { VisitorType } from '../utils/decoder';
+
+const EXTERNAL_VISITOR_OPTIONS = [
+  { code: '0001', label: 'นักเรียน' },
+  { code: '0002', label: 'นักศึกษาสถาบันอื่น' },
+  { code: '0003', label: 'อาจารย์ / ครู' },
+  { code: '0004', label: 'บุคลากรหน่วยงานภาครัฐ' },
+  { code: '0005', label: 'บุคลากรภาคเอกชน' },
+  { code: '0006', label: 'ประชาชนทั่วไป' },
+] as const;
 
 interface Props {
   latestScan: ScanEvent | null;
   todayUniqueStudents: number;
   topYearLevel?: string;
   topFaculty?: string;
-  onScan: (code: string) => Promise<boolean>;
+  onScan: (code: string, visitorType?: VisitorType) => Promise<boolean>;
   isSubmitting?: boolean;
   showPass: boolean;
   onDismissPass: () => void;
@@ -43,6 +53,7 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
 }) => {
   const [barcodeInput, setBarcodeInput] = useState<string>('');
   const [showManualInput, setShowManualInput] = useState<boolean>(false);
+  const [visitorMode, setVisitorMode] = useState<'STUDENT' | 'STAFF' | 'EXTERNAL'>('STUDENT');
   const [feedback, setFeedback] = useState<{
     type: 'error' | null;
     message: string;
@@ -62,20 +73,33 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
   const isShowingPass = Boolean(showPass && isValidScan && latestScan);
 
   const submitBarcode = useCallback(
-    async (rawCode: string, clearManualInput = false) => {
+    async (
+      rawCode: string,
+      clearManualInput = false,
+      visitorType: VisitorType = 'AUTO'
+    ) => {
       const clean = rawCode.trim();
-      if (clean.length !== 10 || isSubmitting) {
+      const isExternalQuickCode = /^(000[1-6]|00005)$/.test(clean);
+      const isStaffMode = visitorType === 'STAFF';
+
+      if (
+        isSubmitting ||
+        (!isStaffMode && !isExternalQuickCode && clean.length !== 10) ||
+        (isStaffMode && clean.length < 3)
+      ) {
         onDismissPass();
         setFeedback({
           type: 'error',
-          message: 'กรุณาสแกนหรือกรอกรหัสนักศึกษาให้ครบ 10 หลัก',
+          message: isStaffMode
+            ? 'กรุณากรอกรหัสสมาชิกห้องสมุด (อย่างน้อย 3 ตัวอักษร/ตัวเลข)'
+            : 'กรุณาสแกนหรือกรอกรหัสนักศึกษา 10 หลัก (หรือรหัสบุคคลภายนอก 0001-0006)',
           at: Date.now(),
         });
         return;
       }
 
       setFeedback({ type: null, message: '' });
-      const success = await onScan(clean);
+      const success = await onScan(clean, visitorType);
 
       if (success) {
         if (clearManualInput) {
@@ -87,7 +111,9 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
         onDismissPass();
         setFeedback({
           type: 'error',
-          message: 'รหัสนักศึกษาไม่ถูกต้อง หรือไม่พบข้อมูล',
+          message: isStaffMode
+            ? 'รหัสสมาชิกห้องสมุดไม่ถูกต้อง (ใช้ได้เฉพาะตัวอักษร/ตัวเลข 3-20 หลัก)'
+            : 'รหัสนักศึกษาไม่ถูกต้อง หรือไม่พบข้อมูล',
           code: clean,
           at: Date.now(),
         });
@@ -166,11 +192,6 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
     }, 4500);
     return () => clearTimeout(timer);
   }, [feedback]);
-
-  const handleManualSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await submitBarcode(barcodeInput, true);
-  };
 
   const formattedTime = latestScan?.access_time
     ? new Date(latestScan.access_time).toLocaleTimeString('th-TH', {
@@ -457,7 +478,11 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
                     </div>
                     <div className="min-w-0">
                       <span className="text-[11px] font-semibold text-blue-600/80 uppercase tracking-wider block">
-                        รหัสนักศึกษา
+                        {latestScan.study_year === 'บุคลากร'
+                          ? 'รหัสสมาชิกห้องสมุด (บุคลากร)'
+                          : latestScan.study_year === 'บุคคลภายนอก'
+                            ? 'รหัสบุคคลภายนอก'
+                            : 'รหัสนักศึกษา'}
                       </span>
                       <div className="flex flex-wrap items-center gap-2.5 mt-0.5">
                         <h3 className="text-2xl sm:text-3xl font-bold text-[#0f2557] tracking-tight tabular-nums leading-none">
@@ -853,70 +878,159 @@ export const LiveCheckinTerminal: React.FC<Props> = ({
               showManualInput ? 'rotate-180' : ''
             }`}
           />
-          <span>หรือกรอกรหัสนักศึกษาหากไม่มีบัตร</span>
+          <span>หรือกรอกรหัสเข้าใช้บริการ (นักศึกษา / บุคลากร / บุคคลภายนอก)</span>
         </button>
 
         {/* Main Glass Input Bar (Shown only when clicked) */}
         {showManualInput && (
-          <form
-            onSubmit={handleManualSubmit}
-            className="w-full rounded-2xl bg-white/95 backdrop-blur-md border border-white shadow-[0_12px_32px_-8px_rgba(30,58,138,0.12)] p-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 animate-pass-in"
-          >
-            <div
-              className={`relative flex-1 flex items-center gap-2.5 h-12 px-4 rounded-xl bg-slate-50/90 border transition-all ${
-                feedback.type === 'error'
-                  ? 'border-rose-300 focus-within:border-rose-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-rose-500/15'
-                  : 'border-slate-200/80 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15'
-              }`}
-            >
-              <Keyboard className="w-4 h-4 text-slate-400 shrink-0" />
-              <input
-                id="fallback-student-id"
-                ref={inputRef}
-                type="text"
-                inputMode="numeric"
-                maxLength={10}
-                autoComplete="off"
-                placeholder="กรุณากรอกรหัสนักศึกษา 10 หลัก (เช่น 68XXXXXXXX)..."
-                value={barcodeInput}
-                onChange={(e) => {
-                  const numericOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
-                  setBarcodeInput(numericOnly);
-                  if (feedback.type) {
-                    setFeedback({ type: null, message: '' });
-                  }
+          <div className="w-full rounded-2xl bg-white/95 backdrop-blur-md border border-white shadow-[0_12px_32px_-8px_rgba(30,58,138,0.12)] p-3 space-y-2.5 animate-pass-in">
+            {/* 3 Visitor Group Tabs */}
+            <div className="flex flex-wrap items-center gap-1.5 pb-1 border-b border-slate-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setVisitorMode('STUDENT');
+                  setBarcodeInput('');
+                  setFeedback({ type: null, message: '' });
                 }}
-                disabled={isSubmitting}
-                className="flex-1 min-w-0 bg-transparent text-sm sm:text-base font-mono font-medium text-slate-800 placeholder:text-slate-400 placeholder:font-sans placeholder:font-normal placeholder:text-xs sm:placeholder:text-sm outline-none focus:outline-none tabular-nums"
-              />
-              {barcodeInput && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setBarcodeInput('');
-                    inputRef.current?.focus();
-                  }}
-                  className="p-1 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
-                  title="ล้างข้อความ"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
+                className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  visitorMode === 'STUDENT'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                }`}
+              >
+                นักศึกษา (10 หลัก)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setVisitorMode('STAFF');
+                  setBarcodeInput('');
+                  setFeedback({ type: null, message: '' });
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  visitorMode === 'STAFF'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                }`}
+              >
+                บุคลากร (รหัสสมาชิกห้องสมุด)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setVisitorMode('EXTERNAL');
+                  setBarcodeInput('');
+                  setFeedback({ type: null, message: '' });
+                }}
+                className={`px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer ${
+                  visitorMode === 'EXTERNAL'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                }`}
+              >
+                บุคคลภายนอก (0001–0006)
+              </button>
             </div>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className={`h-12 px-6 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
-                barcodeInput.length === 10 && !isSubmitting
-                  ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
-                  : 'bg-blue-50/90 hover:bg-blue-100 text-blue-700 border border-blue-100/90'
-              }`}
-            >
-              <Search className="w-4 h-4" />
-              <span>{isSubmitting ? 'กำลังตรวจสอบ...' : 'ค้นหา / บันทึก'}</span>
-            </button>
-          </form>
+            {visitorMode === 'EXTERNAL' ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {EXTERNAL_VISITOR_OPTIONS.map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    disabled={isSubmitting}
+                    onClick={() => void submitBarcode(item.code, true, 'EXTERNAL')}
+                    className="flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200/80 hover:border-blue-300 text-left transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="px-2 py-0.5 rounded-lg bg-blue-600 text-white font-mono text-xs font-bold tabular-nums shrink-0">
+                      {item.code}
+                    </span>
+                    <span className="text-xs sm:text-sm font-medium text-slate-700 leading-tight">
+                      {item.label}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void submitBarcode(
+                    barcodeInput,
+                    true,
+                    visitorMode === 'STAFF' ? 'STAFF' : 'AUTO'
+                  );
+                }}
+                className="w-full flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+              >
+                <div
+                  className={`relative flex-1 flex items-center gap-2.5 h-12 px-4 rounded-xl bg-slate-50/90 border transition-all ${
+                    feedback.type === 'error'
+                      ? 'border-rose-300 focus-within:border-rose-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-rose-500/15'
+                      : 'border-slate-200/80 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500/15'
+                  }`}
+                >
+                  <Keyboard className="w-4 h-4 text-slate-400 shrink-0" />
+                  <input
+                    id="fallback-student-id"
+                    ref={inputRef}
+                    type="text"
+                    inputMode={visitorMode === 'STUDENT' ? 'numeric' : 'text'}
+                    maxLength={visitorMode === 'STUDENT' ? 10 : 20}
+                    autoComplete="off"
+                    placeholder={
+                      visitorMode === 'STAFF'
+                        ? 'กรอกรหัสสมาชิกห้องสมุด...'
+                        : 'กรอกรหัสนักศึกษา 10 หลัก (หรือ 0001-0006)...'
+                    }
+                    value={barcodeInput}
+                    onChange={(e) => {
+                      const val =
+                        visitorMode === 'STUDENT'
+                          ? e.target.value.replace(/\D/g, '').slice(0, 10)
+                          : e.target.value.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20);
+                      setBarcodeInput(val);
+                      if (feedback.type) {
+                        setFeedback({ type: null, message: '' });
+                      }
+                    }}
+                    disabled={isSubmitting}
+                    className="flex-1 min-w-0 bg-transparent text-sm sm:text-base font-mono font-medium text-slate-800 placeholder:text-slate-400 placeholder:font-sans placeholder:font-normal placeholder:text-xs sm:placeholder:text-sm outline-none focus:outline-none tabular-nums"
+                  />
+                  {barcodeInput && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBarcodeInput('');
+                        inputRef.current?.focus();
+                      }}
+                      className="p-1 rounded-lg text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                      title="ล้างข้อความ"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={`h-12 px-6 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
+                    ((visitorMode === 'STUDENT' &&
+                      (barcodeInput.length === 10 || /^(000[1-6]|00005)$/.test(barcodeInput))) ||
+                      (visitorMode === 'STAFF' && barcodeInput.length >= 3)) &&
+                    !isSubmitting
+                      ? 'bg-blue-600 hover:bg-blue-700 text-white shadow-sm'
+                      : 'bg-blue-50/90 hover:bg-blue-100 text-blue-700 border border-blue-100/90'
+                  }`}
+                >
+                  <Search className="w-4 h-4" />
+                  <span>{isSubmitting ? 'กำลังตรวจสอบ...' : 'บันทึกเข้าใช้'}</span>
+                </button>
+              </form>
+            )}
+          </div>
         )}
       </div>
     </section>

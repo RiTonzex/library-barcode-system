@@ -123,6 +123,37 @@ test('Decoder: trims whitespace & handles degree levels (1, 2, 3) and alumni stu
   assert.equal(alumni.study_year, '-');
 });
 
+test('Decoder: supports external visitor codes (0001-0006 & 00005) and library staff IDs', () => {
+  const expectedExternal = [
+    ['0001', '0001', 'นักเรียน'],
+    ['0002', '0002', 'นักศึกษาสถาบันอื่น'],
+    ['0003', '0003', 'อาจารย์ / ครู'],
+    ['0004', '0004', 'บุคลากรหน่วยงานภาครัฐ'],
+    ['0005', '0005', 'บุคลากรภาคเอกชน'],
+    ['00005', '0005', 'บุคลากรภาคเอกชน'],
+    ['0006', '0006', 'ประชาชนทั่วไป'],
+  ];
+
+  for (const [input, canonical, category] of expectedExternal) {
+    const res = decodeStudentBarcode(input);
+    assert.equal(res.is_valid, true, `Expected external code ${input} to be valid`);
+    assert.equal(res.student_code, canonical);
+    assert.equal(res.study_year, 'บุคคลภายนอก');
+    assert.equal(res.faculty, 'บุคคลภายนอก');
+    assert.equal(res.department, category);
+  }
+
+  // Staff member ID (requires STAFF visitorType)
+  const staffOk = decodeStudentBarcode('LIB042', { visitorType: 'STAFF' });
+  assert.equal(staffOk.is_valid, true);
+  assert.equal(staffOk.student_code, 'LIB042');
+  assert.equal(staffOk.study_year, 'บุคลากร');
+  assert.equal(staffOk.degree_level, 'สมาชิกห้องสมุด');
+
+  const staffBad = decodeStudentBarcode('12', { visitorType: 'STAFF' });
+  assert.equal(staffBad.is_valid, false);
+});
+
 test('Decoder: academic year & Bangkok hour 24 normalization', () => {
   assert.equal(getCurrentAcademicYear(2026, 5), 2568);
   assert.equal(getCurrentAcademicYear(2026, 6), 2569);

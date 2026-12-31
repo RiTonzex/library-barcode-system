@@ -58,11 +58,55 @@ export function calculateStudyYear(entryYearBE, currentAcademicYear) {
   return '-';
 }
 
+const EXTERNAL_VISITORS = sskruData.externalVisitors || {};
+
 /**
- * Strictly validates and decodes a 10-digit SSKRU student ID on the server.
+ * Strictly validates and decodes a 10-digit SSKRU student ID,
+ * external visitor code (0001-0006), or library staff member ID.
  */
-export function decodeStudentBarcode(rawBarcode) {
+export function decodeStudentBarcode(rawBarcode, options = {}) {
   const cleanCode = String(rawBarcode ?? '').trim();
+  const visitorType = options?.visitorType || 'AUTO';
+
+  // 1. External visitors (0001 - 0006, including 00005 alias)
+  const externalInfo = EXTERNAL_VISITORS[cleanCode];
+  if (externalInfo && visitorType !== 'STAFF') {
+    return {
+      student_code: externalInfo.code,
+      entry_year: '-',
+      study_year: externalInfo.group,
+      degree_level: externalInfo.group,
+      faculty: externalInfo.group,
+      department: externalInfo.category,
+      is_valid: true,
+    };
+  }
+
+  // 2. University staff (library member ID)
+  if (visitorType === 'STAFF') {
+    if (!/^[A-Za-z0-9_-]{3,20}$/.test(cleanCode)) {
+      return {
+        student_code: cleanCode,
+        entry_year: '-',
+        study_year: 'ข้อมูลไม่ถูกต้อง',
+        degree_level: 'ไม่ตรงรูปแบบ',
+        faculty: 'ข้อมูลไม่ถูกต้อง',
+        department: 'รหัสสมาชิกต้องมี 3-20 ตัวอักษร/ตัวเลข',
+        is_valid: false,
+        error_reason: 'กรุณากรอกรหัสสมาชิกห้องสมุด 3-20 ตัวอักษรหรือตัวเลข',
+      };
+    }
+
+    return {
+      student_code: cleanCode,
+      entry_year: '-',
+      study_year: 'บุคลากร',
+      degree_level: 'สมาชิกห้องสมุด',
+      faculty: 'บุคลากร ม.ราชภัฏศรีสะเกษ',
+      department: 'รหัสสมาชิกห้องสมุด',
+      is_valid: true,
+    };
+  }
 
   if (!/^\d+$/.test(cleanCode)) {
     return {

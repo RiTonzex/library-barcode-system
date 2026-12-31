@@ -138,7 +138,7 @@ function computeStatsFromSheet_(ss, includeLogs) {
       });
     }
 
-    if (parsedTs.dayStr === todayStr && /^\d{10}$/.test(studentCode)) {
+    if (parsedTs.dayStr === todayStr && /^[A-Za-z0-9_-]{3,20}$/.test(studentCode)) {
       totalScans++;
       uniqueMap[studentCode] = true;
       facMap[faculty] = (facMap[faculty] || 0) + 1;
@@ -290,9 +290,9 @@ function doPost(e) {
     if (payload.action === "APPEND_LOG") {
       const data = payload.data || {};
       const cleanCode = String(data.student_code || "").trim();
-      if (!/^\d{10}$/.test(cleanCode)) {
+      if (!/^[A-Za-z0-9_-]{3,20}$/.test(cleanCode)) {
         return ContentService.createTextOutput(
-          JSON.stringify({ status: "ERROR", message: "Invalid 10-digit student code" })
+          JSON.stringify({ status: "ERROR", message: "Invalid member or student code" })
         ).setMimeType(ContentService.MimeType.JSON);
       }
 

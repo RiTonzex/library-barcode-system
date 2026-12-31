@@ -11,7 +11,16 @@ export interface DecodedStudent {
   error_reason?: string;
 }
 
+export type VisitorType = 'AUTO' | 'STUDENT' | 'STAFF' | 'EXTERNAL';
+
+export interface DecodeOptions {
+  visitorType?: VisitorType;
+}
+
 const DEGREE_LEVELS = sskruData.degreeLevels as Record<string, string>;
+const EXTERNAL_VISITORS = (sskruData as {
+  externalVisitors?: Record<string, { code: string; category: string; group: string }>;
+}).externalVisitors ?? {};
 const PROGRAMS = sskruData.programs as Record<string, { major: string; faculty: string }>;
 const FACULTIES = sskruData.faculties as Record<string, string>;
 const MAJORS = sskruData.majors as Record<string, string>;
@@ -49,8 +58,52 @@ export function getBangkokNow(now = new Date()) {
   };
 }
 
-export function decodeStudentBarcode(rawBarcode: string): DecodedStudent {
+export function decodeStudentBarcode(
+  rawBarcode: string,
+  options?: DecodeOptions
+): DecodedStudent {
   const cleanCode = String(rawBarcode ?? '').trim();
+  const visitorType: VisitorType = options?.visitorType || 'AUTO';
+
+  // 1. ตรวจสอบรหัสบุคคลภายนอกตามป้ายห้องสมุดกลาง (0001 - 0006 และ 00005 -> 0005)
+  const externalInfo = EXTERNAL_VISITORS[cleanCode];
+  if (externalInfo && visitorType !== 'STAFF') {
+    return {
+      student_code: externalInfo.code,
+      entry_year: '-',
+      study_year: externalInfo.group,
+      degree_level: externalInfo.group,
+      faculty: externalInfo.group,
+      department: externalInfo.category,
+      is_valid: true,
+    };
+  }
+
+  // 2. กรณีบุคลากรกรอกรหัสสมาชิกห้องสมุด (เลือกแท็บ บุคลากร)
+  if (visitorType === 'STAFF') {
+    if (!/^[A-Za-z0-9_-]{3,20}$/.test(cleanCode)) {
+      return {
+        student_code: cleanCode,
+        entry_year: '-',
+        study_year: 'ข้อมูลไม่ถูกต้อง',
+        degree_level: 'ไม่ตรงรูปแบบ',
+        faculty: 'ข้อมูลไม่ถูกต้อง',
+        department: 'รหัสสมาชิกต้องมี 3-20 ตัวอักษร/ตัวเลข',
+        is_valid: false,
+        error_reason: 'กรุณากรอกรหัสสมาชิกห้องสมุด 3-20 ตัวอักษรหรือตัวเลข',
+      };
+    }
+
+    return {
+      student_code: cleanCode,
+      entry_year: '-',
+      study_year: 'บุคลากร',
+      degree_level: 'สมาชิกห้องสมุด',
+      faculty: 'บุคลากร ม.ราชภัฏศรีสะเกษ',
+      department: 'รหัสสมาชิกห้องสมุด',
+      is_valid: true,
+    };
+  }
 
   if (!/^\d+$/.test(cleanCode)) {
     return {

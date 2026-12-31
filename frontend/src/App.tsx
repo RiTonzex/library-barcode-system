@@ -8,7 +8,7 @@ import {
   ArrowUp,
 } from 'lucide-react';
 import { LiveCheckinTerminal } from './components/LiveCheckinTerminal';
-import { decodeStudentBarcode, getBangkokNow } from './utils/decoder';
+import { decodeStudentBarcode, getBangkokNow, VisitorType } from './utils/decoder';
 import { ScanEvent, DashboardStats, AccessLogItem } from './types';
 
 // Lazy-load heavy views (Charts / 300-row table / About) so homepage loads instantly
@@ -38,18 +38,32 @@ function formatThaiHeaderClock(date: Date): string {
 
 const PENDING_QUEUE_KEY = 'sskru_pending_scans_queue';
 
-function readPendingQueue(): string[] {
+interface PendingScanItem {
+  code: string;
+  visitorType: VisitorType;
+}
+
+function readPendingQueue(): PendingScanItem[] {
   try {
     const raw = localStorage.getItem(PENDING_QUEUE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((x) => {
+        if (typeof x === 'string') return { code: x, visitorType: 'AUTO' as VisitorType };
+        if (x && typeof x.code === 'string') {
+          return { code: x.code, visitorType: (x.visitorType || 'AUTO') as VisitorType };
+        }
+        return null;
+      })
+      .filter((x): x is PendingScanItem => x !== null);
   } catch {
     return [];
   }
 }
 
-function writePendingQueue(queue: string[]) {
+function writePendingQueue(queue: PendingScanItem[]) {
   try {
     localStorage.setItem(PENDING_QUEUE_KEY, JSON.stringify(queue.slice(-200)));
   } catch {
@@ -190,19 +204,19 @@ export const App: React.FC = () => {
     const queue = readPendingQueue();
     if (queue.length === 0) return;
 
-    const remaining: string[] = [];
-    for (const code of queue) {
+    const remaining: PendingScanItem[] = [];
+    for (const item of queue) {
       try {
         const res = await fetch('/api/scan', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ barcode: code }),
+          body: JSON.stringify({ barcode: item.code, visitor_type: item.visitorType || 'AUTO' }),
         });
         if (!res.ok && res.status >= 500) {
-          remaining.push(code);
+          remaining.push(item);
         }
       } catch {
-        remaining.push(code);
+        remaining.push(item);
       }
     }
 
@@ -305,12 +319,15 @@ export const App: React.FC = () => {
   }, [fetchDashboardData]);
 
   // 2. Barcode Scanner / Manual Entry Handler (0.05s Instant UI + Background Google Sheets Sync)
-  const handleScanBarcode = async (barcode: string): Promise<boolean> => {
+  const handleScanBarcode = async (
+    barcode: string,
+    visitorType: VisitorType = 'AUTO'
+  ): Promise<boolean> => {
     const cleanCode = barcode.trim();
     if (!cleanCode) return false;
 
     // Instant client-side validation & decode (< 1ms)
-    const localDecoded = decodeStudentBarcode(cleanCode);
+    const localDecoded = decodeStudentBarcode(cleanCode, { visitorType });
     if (!localDecoded.is_valid) {
       return false;
     }
@@ -357,7 +374,7 @@ export const App: React.FC = () => {
           headers: {
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ barcode: cleanCode }),
+          body: JSON.stringify({ barcode: cleanCode, visitor_type: visitorType }),
         });
 
         if (res.ok) {
@@ -372,13 +389,13 @@ export const App: React.FC = () => {
             void flushPendingScans();
           }
         } else if (res.status >= 500) {
-          const nextQueue = [...readPendingQueue(), cleanCode];
+          const nextQueue = [...readPendingQueue(), { code: cleanCode, visitorType }];
           writePendingQueue(nextQueue);
           setPendingSyncCount(nextQueue.length);
         }
       } catch (err) {
         console.warn('Background Google Sheets sync failed, queued for retry:', err);
-        const nextQueue = [...readPendingQueue(), cleanCode];
+        const nextQueue = [...readPendingQueue(), { code: cleanCode, visitorType }];
         writePendingQueue(nextQueue);
         setPendingSyncCount(nextQueue.length);
       }
